@@ -13,3 +13,4 @@ _tools/*.txt
 *.db-shm
 *.db-wal
 tools/commit_msg.txt
+_tools/*.tgz

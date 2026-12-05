@@ -158,15 +158,17 @@ public sealed class TagService : IAsyncDisposable
             }
             catch (Exception ex)
             {
-                if (connected || _lastError != ex.Message)
-                    _log.LogError("Lỗi truyền thông {Plc}: {Message}", _plc.Name, ex.Message);
-                _lastError = ex.Message;
+                var message = FriendlyMessage(ex);
+                if (connected || _lastError != message)
+                    _log.LogError("Lỗi truyền thông {Plc}: {Message} ({Detail})", _plc.Name, message, ex.Message);
+                _lastError = message;
                 connected = false;
 
+                // Ngắt trước, rồi mới báo, để alarm "Mất kết nối PLC" hiện ngay
+                try { await _plc.DisconnectAsync().ConfigureAwait(false); } catch { /* bỏ qua */ }
                 foreach (var tag in _tags) tag.IsGood = false;
                 RaiseUpdated();
 
-                try { await _plc.DisconnectAsync().ConfigureAwait(false); } catch { /* bỏ qua */ }
                 try { await Task.Delay(_options.ReconnectDelayMs, ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { break; }
             }
@@ -215,6 +217,17 @@ public sealed class TagService : IAsyncDisposable
         else
             await _plc.WriteWordsAsync(address, [_heartbeatValue], ct).ConfigureAwait(false);
     }
+
+    /// <summary>Thông báo lỗi dễ hiểu cho người vận hành.</summary>
+    internal static string FriendlyMessage(Exception ex) => ex switch
+    {
+        TimeoutException => ex.Message,
+        EndOfStreamException => "PLC đã đóng kết nối",
+        System.Net.Sockets.SocketException { SocketErrorCode: System.Net.Sockets.SocketError.ConnectionRefused } =>
+            "PLC từ chối kết nối (sai IP/port hoặc port chưa mở)",
+        IOException or System.Net.Sockets.SocketException => "Mất kết nối mạng với PLC",
+        _ => ex.Message,
+    };
 
     private void RaiseUpdated()
     {

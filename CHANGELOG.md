@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 0.1.1 - 2026-12-05
+- Đã thử kết nối với GX Simulator3 (GX Works3, project R04CPU, 127.0.0.1:5511): đọc, ghi, mất kết nối, tự kết nối lại đều đạt.
+- Alarm "Mất kết nối PLC" hiện ngay khi mất kết nối (trước đây chậm khoảng 5 giây).
+- Thông báo lỗi truyền thông bằng tiếng Việt, dễ hiểu.
+- Hiển thị số lẻ theo Scale (0.01 → 2 số lẻ), thêm cột Decimals cho tag.
+- Log trên màn hình không còn dấu ngoặc kép thừa; ô chọn ngày nền tối.
+
 ## 0.1.0 - 2026-12-05
 Khung dự án SCADA đầu tiên.
 - Cấu trúc solution: Core / Devices / Data / UI / Tests.

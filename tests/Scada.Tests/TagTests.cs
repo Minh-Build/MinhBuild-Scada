@@ -117,6 +117,15 @@ public class TagTests
         Assert.True(service.IsConnected);
     }
 
+    [Fact]
+    public void FriendlyMessage_Vietnamese()
+    {
+        Assert.Equal("PLC đã đóng kết nối", TagService.FriendlyMessage(new EndOfStreamException()));
+        Assert.Equal("Mất kết nối mạng với PLC", TagService.FriendlyMessage(new IOException("x")));
+        Assert.Contains("từ chối", TagService.FriendlyMessage(
+            new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.ConnectionRefused)));
+    }
+
     internal static async Task WaitUntil(Func<bool> condition, int timeoutMs = 3000)
     {
         var until = DateTime.UtcNow.AddMilliseconds(timeoutMs);
