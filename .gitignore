@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+TestResults/
+deploy/
+tools/*_log.txt
+tools/*.done
+_tools/*.txt
+*.db
+*.db-shm
+*.db-wal
+tools/commit_msg.txt

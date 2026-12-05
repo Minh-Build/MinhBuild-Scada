@@ -1,0 +1,97 @@
+<UserControl x:Class="Scada.UI.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Scada.UI.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DashboardViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="Tổng quan" Style="{StaticResource PageTitle}"/>
+
+            <!-- Hàng trạng thái chính -->
+            <UniformGrid Columns="4">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Trạng thái máy" Style="{StaticResource Caption}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Ellipse Width="26" Height="26" Fill="{Binding State, Converter={StaticResource StateBrush}}"/>
+                            <TextBlock Text="{Binding StateText}" FontSize="26" FontWeight="Bold" Margin="12,0,0,0"
+                                       Foreground="{Binding State, Converter={StaticResource StateBrush}}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Tổng sản phẩm (OK + NG)" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="{Binding TotalText}" FontSize="32" FontWeight="Bold" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Tỉ lệ OK" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="{Binding YieldText}" FontSize="32" FontWeight="Bold" Margin="0,6,0,0"
+                                   Foreground="{StaticResource OkBrush}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Alarm đang xảy ra" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="{Binding ActiveAlarms}" FontSize="32" FontWeight="Bold" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Thông số -->
+            <TextBlock Text="Thông số" Style="{StaticResource SectionTitle}"/>
+            <ItemsControl ItemsSource="{Binding Cards}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:TagItemViewModel}">
+                        <Border Style="{StaticResource Card}" Width="230" Height="118">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="{Binding DisplayName}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Style="{StaticResource Lamp}" Width="20" Height="20" Margin="0,0,10,0"
+                                             Fill="{Binding IsOn, Converter={StaticResource OnOffBrush}}"
+                                             Visibility="{Binding IsBool, Converter={StaticResource BoolToVis}}"/>
+                                    <TextBlock Text="{Binding DisplayValue}" FontSize="28" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Unit}" Style="{StaticResource Caption}" FontSize="15"
+                                               Margin="6,0,0,4" VerticalAlignment="Bottom"/>
+                                </StackPanel>
+                                <TextBlock Grid.Row="2" Text="{Binding Address}" Style="{StaticResource Caption}" FontSize="11"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Nút điều khiển -->
+            <TextBlock Text="Điều khiển" Style="{StaticResource SectionTitle}"/>
+            <ItemsControl ItemsSource="{Binding Controls}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:TagItemViewModel}">
+                        <Button Content="{Binding DisplayName}" MinWidth="150" Height="56" FontSize="16" FontWeight="SemiBold"
+                                Margin="0,0,12,12" Style="{StaticResource AccentButton}"
+                                ToolTip="{Binding Address}"
+                                Command="{Binding DataContext.PulseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Nút nhấn: PC ghi 1 vào bit, PLC xử lý xong tự reset về 0."
+                       Style="{StaticResource Caption}" FontSize="12"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

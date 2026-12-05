@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Scada.Core/Scada.Core.csproj" />
+    <Project Path="src/Scada.Devices/Scada.Devices.csproj" />
+    <Project Path="src/Scada.Data/Scada.Data.csproj" />
+    <Project Path="src/Scada.UI/Scada.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Scada.Tests/Scada.Tests.csproj" />
+  </Folder>
+</Solution>

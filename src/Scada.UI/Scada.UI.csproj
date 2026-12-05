@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Giao diện WPF (MVVM). Chỉ hiển thị và nhận thao tác; logic nằm trong Core. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>MinhScada</AssemblyName>
+    <RootNamespace>Scada.UI</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="*" />
+    <PackageReference Include="Serilog" Version="*" />
+    <PackageReference Include="Serilog.Sinks.File" Version="*" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="*" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Scada.Core\Scada.Core.csproj" />
+    <ProjectReference Include="..\Scada.Devices\Scada.Devices.csproj" />
+    <ProjectReference Include="..\Scada.Data\Scada.Data.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Copy thư mục config/ ở gốc dự án vào cạnh file exe -->
+    <None Include="..\..\config\**\*" LinkBase="config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
