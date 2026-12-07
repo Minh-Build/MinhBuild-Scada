@@ -124,8 +124,8 @@ public sealed class DeviceItemViewModel : ObservableObject
     {
         IsConnected = Service.IsAlive;
         StatusText = !Enabled ? "Đã tắt"
-            : IsConnected ? (Service.Warning is { } w ? $"⚠ {w}" : Service.PlcName)
-            : $"Mất kết nối: {Service.LostReason}";
+            : IsConnected ? Services.Loc.T("Conn.On")
+            : Services.Loc.T("Conn.Off");
     }
 
     /// <summary>Cập nhật toàn bộ giá trị (cho PLC đang xem).</summary>

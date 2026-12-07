@@ -122,6 +122,14 @@ public sealed class StationCardTags
     public string AvailabilityTag { get; set; } = "Availability";
     public string ModelTag { get; set; } = "Model";
 
+    /// <summary>Tọa độ đầu cắt (mm) để vẽ đường cắt. Để trống = không có khung mô phỏng.</summary>
+    public string PosXTag { get; set; } = "PosX";
+    public string PosYTag { get; set; } = "PosY";
+
+    /// <summary>Kích thước vùng làm việc (mm) cho khung mô phỏng.</summary>
+    public double AreaWidthMm { get; set; } = 600;
+    public double AreaHeightMm { get; set; } = 400;
+
     public StationCardTags Clone() => (StationCardTags)MemberwiseClone();
 }
 

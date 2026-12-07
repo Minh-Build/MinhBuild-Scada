@@ -1,5 +1,18 @@
 # Nhật ký thay đổi
 
+## 0.4.0 - 2026-12-07
+**Trang Chi tiết trạm mới + khu INTERFACE + đa ngôn ngữ.**
+- Bỏ trang "Giám sát PLC"; bảng địa chỉ chuyển vào khu INTERFACE của trang Chi tiết trạm.
+- INTERFACE 4 tab: PC_BIT / PC_WORD (dải PC ghi) và PLC_BIT / PLC_WORD (dải PLC gửi lên). Mỗi địa chỉ một dòng,
+  tăng dần, hiện đủ cả dải (ô chưa dùng ghi "—"), có thanh cuộn. Giá trị word hiển thị DEC / HEX / STRING. Cột cố định.
+- Ghi trực tiếp từ INTERFACE (bấm đúp dòng ở tab PC_BIT / PC_WORD): cần quyền Kỹ thuật, có xác nhận, ghi nhật ký.
+- Chọn trạm bằng combo box "Trạm 01 – Cắt Laser" kèm trạng thái kết nối; thông tin IP, model, kết nối (chấm nháy heartbeat).
+- Khung mô phỏng đường cắt: vẽ vết đầu cắt từ tọa độ X/Y PLC gửi lên (W20–W23, Int32 × 0.01 mm), vùng làm việc 600 × 400 mm.
+- Thông số laser mẫu: B4 nguồn laser, B5 xylanh kẹp, B6 cửa; W24 tần số, W25 công suất, W26 số lần cắt, W27 áp suất khí;
+  PC ghi W101 công suất đặt, W102 tần số đặt, W103 số chương trình.
+- Chọn ngôn ngữ trên thanh tiêu đề: Tiếng Việt (mặc định), English, 한국어 — đổi ngay, lưu vào appsettings.json.
+  Đã dịch: thanh tiêu đề, menu, Tổng quan, Chi tiết trạm, INTERFACE. Các trang khác dịch ở bản sau.
+
 ## 0.3.0 - 2026-12-07
 **Trang Tổng quan dạng thẻ trạm + bản đồ trạm chuẩn + chương trình PLC mẫu R02CPU.**
 - Trang Tổng quan mới: lưới thẻ trạm tự co giãn theo màn hình, trạm bất thường tự lên đầu, bấm thẻ mở Chi tiết trạm.

@@ -17,7 +17,6 @@
     <Window.Resources>
         <DataTemplate DataType="{x:Type vm:OverviewViewModel}"><views:OverviewView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><views:DashboardView/></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:MonitorViewModel}"><views:MonitorView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AlarmsViewModel}"><views:AlarmsView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:DataViewModel}"><views:DataView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView/></DataTemplate>
@@ -36,55 +35,43 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- ===== Thanh trên ===== -->
+        <!-- ===== Thanh trên: logo · ngôn ngữ · tên dây chuyền · người dùng · giờ ===== -->
         <Border Grid.Row="0" Grid.ColumnSpan="2" Background="{StaticResource PanelBrush}"
                 BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
             <Grid Margin="20,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="190"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="MinhBuild SCADA" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
-                    <TextBlock Text="{Binding MachineName}" FontSize="20" FontWeight="SemiBold" Margin="18,0,0,0"/>
+                <TextBlock Text="MinhBuild SCADA" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"
+                           VerticalAlignment="Center"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource Top.Language}" Style="{StaticResource Caption}" FontSize="13"
+                               VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox Width="150" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}"
+                              DisplayMemberPath="Name"/>
                 </StackPanel>
 
-                <!-- Chọn PLC -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="32,0,0,0">
-                    <TextBlock Text="PLC" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox Width="240" ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate DataType="{x:Type vm:DeviceItemViewModel}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Style="{StaticResource Lamp}" Width="11" Height="11" Margin="0,0,8,0"
-                                             Fill="{Binding IsConnected, Converter={StaticResource ConnBrush}}"/>
-                                    <TextBlock Text="{Binding DisplayName}"/>
-                                    <TextBlock Text="  (mô phỏng)" Style="{StaticResource Caption}"
-                                               Visibility="{Binding IsSimulator, Converter={StaticResource BoolToVis}}"/>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <TextBlock Text="{Binding SelectedDevice.StatusText}" Style="{StaticResource Caption}" MaxWidth="380"
-                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding MachineName}" FontSize="20" FontWeight="Bold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
 
                 <!-- Người dùng -->
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="{Binding UserText}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
-                    <Button Content="Đăng nhập" Command="{Binding LoginCommand}" MinHeight="32" Padding="12,4"
+                    <Button Content="{DynamicResource Top.Login}" Command="{Binding LoginCommand}" MinHeight="32" Padding="12,4"
                             Style="{StaticResource AccentButton}">
                         <Button.Visibility>
                             <Binding Path="IsLoggedIn" Converter="{StaticResource InvBoolToVis}"/>
                         </Button.Visibility>
                     </Button>
-                    <Button Content="Đổi mật khẩu" Command="{Binding ChangePasswordCommand}" MinHeight="32" Padding="12,4" Margin="0,0,6,0"
+                    <Button Content="{DynamicResource Top.ChangePassword}" Command="{Binding ChangePasswordCommand}" MinHeight="32" Padding="12,4" Margin="0,0,6,0"
                             Visibility="{Binding IsLoggedIn, Converter={StaticResource BoolToVis}}"/>
-                    <Button Content="Đăng xuất" Command="{Binding LogoutCommand}" MinHeight="32" Padding="12,4"
+                    <Button Content="{DynamicResource Top.Logout}" Command="{Binding LogoutCommand}" MinHeight="32" Padding="12,4"
                             Visibility="{Binding IsLoggedIn, Converter={StaticResource BoolToVis}}"/>
                 </StackPanel>
 
@@ -102,37 +89,35 @@
             <DockPanel>
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding VersionText}" Style="{StaticResource Caption}" Margin="22,0,0,12"/>
                 <StackPanel Margin="0,12,0,0">
-                    <RadioButton Style="{StaticResource NavButton}" Content="Tổng quan"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{DynamicResource Nav.Overview}"
                                  IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Overview}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Chi tiết trạm"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{DynamicResource Nav.Detail}"
                                  IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Dashboard}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Giám sát PLC"
-                                 IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Monitor}"/>
                     <RadioButton Style="{StaticResource NavButton}"
                                  IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Alarms}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Alarm"/>
+                            <TextBlock Text="{DynamicResource Nav.Alarm}"/>
                             <Border Margin="10,0,0,0" Padding="7,0" CornerRadius="9" Background="{StaticResource ErrorBrush}"
                                     Visibility="{Binding HasActiveAlarm, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="{Binding ActiveAlarmCount}" FontSize="12" FontWeight="Bold" Foreground="White"/>
                             </Border>
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Dữ liệu / Excel"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{DynamicResource Nav.Data}"
                                  IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Data}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Cài đặt"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{DynamicResource Nav.Settings}"
                                  IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Settings}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Tài khoản &amp; Nhật ký"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{DynamicResource Nav.Accounts}"
                                  IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Accounts}"
                                  Visibility="{Binding CanViewAccounts, Converter={StaticResource BoolToVis}}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Log"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{DynamicResource Nav.Log}"
                                  IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Log}"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- ===== Nội dung trang ===== -->
-        <ContentControl Grid.Row="1" Grid.Column="1" Content="{Binding CurrentPage}" Margin="20,16,12,8"/>
+        <ContentControl Grid.Row="1" Grid.Column="1" Content="{Binding CurrentPage}" Margin="16,12,12,8"/>
 
         <!-- ===== Thanh alarm dưới ===== -->
         <Border Grid.Row="2" Grid.ColumnSpan="2" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0">
@@ -155,7 +140,7 @@
                 <Ellipse Style="{StaticResource Lamp}" Fill="{Binding HasActiveAlarm, Converter={StaticResource AlarmLampBrush}}"/>
                 <TextBlock Grid.Column="1" Text="{Binding LatestAlarmText}" Margin="12,0" VerticalAlignment="Center"
                            FontSize="15" TextTrimming="CharacterEllipsis"/>
-                <Button Grid.Column="2" Content="Xác nhận alarm" Command="{Binding AckAllCommand}" MinHeight="34" Padding="14,4"/>
+                <Button Grid.Column="2" Content="{DynamicResource Bar.Ack}" Command="{Binding AckAllCommand}" MinHeight="34" Padding="14,4"/>
             </Grid>
         </Border>
     </Grid>

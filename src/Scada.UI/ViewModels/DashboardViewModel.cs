@@ -1,67 +1,129 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Scada.Core.Tags;
 
 namespace Scada.UI.ViewModels;
 
 public enum MachineState { Offline, Stopped, Running, Warning, Error }
 
-/// <summary>Trang Chi tiết trạm (PLC đang chọn): trạng thái máy, sản lượng, thông số, nút điều khiển.</summary>
+/// <summary>
+/// Trang Chi tiết trạm (bản duyệt v0.4): chọn trạm, thông tin kết nối, mô phỏng đường cắt từ tọa độ PLC,
+/// thông số, sản lượng, nút điều khiển, khu INTERFACE.
+/// </summary>
 public sealed class DashboardViewModel : ObservableObject
 {
+    private const int MaxTrail = 3000;
+
     private readonly MainViewModel _main;
-    private MachineState _state = MachineState.Offline;
-    private string _stateText = "MẤT KẾT NỐI";
-    private string _totalText = "---";
-    private string _yieldText = "---";
-    private int _activeAlarms;
+    private readonly List<Point> _trail = [];
+    private PointCollection _trailPoints = [];
+    private string _model = "";
+    private string _ipText = "";
+    private bool _isAlive;
+    private bool _pulse;
+    private bool _hasPath;
+    private double _headX;
+    private double _headY;
+    private string _posText = "";
+    private double _areaWidth = 600;
+    private double _areaHeight = 400;
+    private StationCardViewModel? _card;
 
     public DashboardViewModel(MainViewModel main)
     {
         _main = main;
+        Interface = new InterfaceViewModel(main);
         PressCommand = new AsyncRelayCommand<TagItemViewModel>(t => t is null || Device is null ? Task.CompletedTask : _main.PressAsync(Device, t));
+        ClearPathCommand = new RelayCommand(() => { _trail.Clear(); TrailPoints = []; });
     }
 
-    public DeviceItemViewModel? Device => _main.SelectedDevice;
+    public InterfaceViewModel Interface { get; }
     public AsyncRelayCommand<TagItemViewModel> PressCommand { get; }
+    public RelayCommand ClearPathCommand { get; }
 
-    public MachineState State { get => _state; private set => SetProperty(ref _state, value); }
-    public string StateText { get => _stateText; private set => SetProperty(ref _stateText, value); }
-    public string TotalText { get => _totalText; private set => SetProperty(ref _totalText, value); }
-    public string YieldText { get => _yieldText; private set => SetProperty(ref _yieldText, value); }
-    public int ActiveAlarms { get => _activeAlarms; private set => SetProperty(ref _activeAlarms, value); }
+    public System.Collections.ObjectModel.ObservableCollection<DeviceItemViewModel> Devices => _main.Devices;
 
-    public void OnDeviceChanged() => OnPropertyChanged(nameof(Device));
-
-    public void Refresh()
+    /// <summary>Trạm đang xem (combo box). Đổi ở đây = đổi trạm của cả phần mềm.</summary>
+    public DeviceItemViewModel? Device
     {
-        var device = Device;
-        var dash = _main.Host.Options.Dashboard;
-        var alarms = _main.Host.AlarmService.GetCurrent().Where(a => device is not null && a.Source == device.Name).ToList();
-        ActiveAlarms = alarms.Count(a => a.IsActive);
-        bool hasError = alarms.Any(a => a.IsActive && a.Severity == AlarmSeverity.Error);
-        bool hasWarning = alarms.Any(a => a.IsActive && a.Severity == AlarmSeverity.Warning);
-        bool running = _main.FindTag(dash.RunningTag)?.IsOn == true;
+        get => _main.SelectedDevice;
+        set { if (value is not null) _main.SelectedDevice = value; }
+    }
 
-        (State, StateText) = (device?.Service.IsAlive == true, hasError, running, hasWarning) switch
-        {
-            (false, _, _, _) => (MachineState.Offline, device?.Enabled == false ? "ĐÃ TẮT" : "MẤT KẾT NỐI"),
-            (_, true, _, _) => (MachineState.Error, "LỖI"),
-            (_, _, true, true) => (MachineState.Warning, "ĐANG CHẠY (CẢNH BÁO)"),
-            (_, _, true, false) => (MachineState.Running, "ĐANG CHẠY"),
-            _ => (MachineState.Stopped, "DỪNG"),
-        };
+    /// <summary>Thẻ trạm tương ứng ở Tổng quan (dùng lại số liệu vào/ra/CT/VH/hao hụt).</summary>
+    public StationCardViewModel? Card { get => _card; private set => SetProperty(ref _card, value); }
 
-        var card = device?.Service.Config.Card;
-        if (card is not null && _main.FindTag(card.InTag) is { IsGood: true } inTag && _main.FindTag(card.OutTag) is { IsGood: true } outTag)
+    /// <summary>Thông số hiển thị: tag đọc có ShowOnDashboard, trừ các mục đã có ở phần sản lượng.</summary>
+    public IReadOnlyList<TagItemViewModel> Params { get; private set; } = [];
+
+    public string Model { get => _model; private set => SetProperty(ref _model, value); }
+    public string IpText { get => _ipText; private set => SetProperty(ref _ipText, value); }
+    public bool IsAlive { get => _isAlive; private set => SetProperty(ref _isAlive, value); }
+    public bool Pulse { get => _pulse; private set => SetProperty(ref _pulse, value); }
+    public bool HasPath { get => _hasPath; private set => SetProperty(ref _hasPath, value); }
+    public double AreaWidth { get => _areaWidth; private set => SetProperty(ref _areaWidth, value); }
+    public double AreaHeight { get => _areaHeight; private set => SetProperty(ref _areaHeight, value); }
+    public PointCollection TrailPoints { get => _trailPoints; private set => SetProperty(ref _trailPoints, value); }
+    public double HeadX { get => _headX; private set => SetProperty(ref _headX, value); }
+    public double HeadY { get => _headY; private set => SetProperty(ref _headY, value); }
+    public string PosText { get => _posText; private set => SetProperty(ref _posText, value); }
+
+    public void OnDeviceChanged()
+    {
+        OnPropertyChanged(nameof(Device));
+        _trail.Clear();
+        TrailPoints = [];
+        var d = Device;
+        Interface.SetDevice(d);
+        if (d is null) { Params = []; OnPropertyChanged(nameof(Params)); return; }
+
+        var cfg = d.Service.Config;
+        var card = cfg.Card;
+        var hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { card.InTag, card.OutTag, card.CycleTag, card.AvailabilityTag, card.ModelTag, card.AutoTag, card.PosXTag, card.PosYTag, "CycleTimeStd", "Running" };
+        Params = d.Cards.Where(t => !hidden.Contains(t.Name)).ToList();
+        OnPropertyChanged(nameof(Params));
+        IpText = cfg.IsSimulator ? "Mô phỏng" : $"{cfg.IpAddress} : {cfg.Port}";
+        AreaWidth = cfg.Card.AreaWidthMm > 0 ? cfg.Card.AreaWidthMm : 600;
+        AreaHeight = cfg.Card.AreaHeightMm > 0 ? cfg.Card.AreaHeightMm : 400;
+        HasPath = d.Find(card.PosXTag) is not null && d.Find(card.PosYTag) is not null;
+    }
+
+    /// <summary>Gọi mỗi 250 ms.</summary>
+    public void Refresh(bool visible)
+    {
+        var d = Device;
+        if (d is null) return;
+        var svc = d.Service;
+        Card = _main.Overview.Stations.FirstOrDefault(c => c.Device == d);
+        IsAlive = svc.IsAlive;
+        Pulse = IsAlive && (!svc.UsesPlcHeartbeat || (DateTime.Now - svc.LastBeatTime).TotalMilliseconds < 450);
+        Model = d.Find(svc.Config.Card.ModelTag) is { } m && (m.IsGood || m.Timestamp != default) ? m.Text : "—";
+
+        // Vết đầu cắt: luôn thu thập (kể cả khi đang ở trang khác) để không mất đường
+        if (HasPath && IsAlive && d.Find(svc.Config.Card.PosXTag) is { IsGood: true } x && d.Find(svc.Config.Card.PosYTag) is { IsGood: true } y)
         {
-            TotalText = inTag.Value.ToString("N0");
-            YieldText = inTag.Value > 0 ? (outTag.Value / inTag.Value * 100).ToString("0.0") + " %" : "---";
+            var p = new Point(x.Value, y.Value);
+            if (_trail.Count == 0 || (p - _trail[^1]).Length > 0.05)
+            {
+                // Nhảy xa (sang chi tiết mới): xóa vết cũ
+                if (_trail.Count > 0 && (p - _trail[^1]).Length > Math.Max(AreaWidth, AreaHeight) * 0.5) _trail.Clear();
+                _trail.Add(p);
+                if (_trail.Count > MaxTrail) _trail.RemoveRange(0, _trail.Count - MaxTrail);
+                if (visible)
+                {
+                    var pc = new PointCollection(_trail);
+                    pc.Freeze();
+                    TrailPoints = pc;
+                }
+            }
+            HeadX = p.X;
+            HeadY = p.Y;
+            PosText = $"X {p.X.ToString("0.00", CultureInfo.InvariantCulture)}   Y {p.Y.ToString("0.00", CultureInfo.InvariantCulture)}   mm";
         }
-        else
-        {
-            TotalText = "---";
-            YieldText = "---";
-        }
+
+        if (visible) Interface.Refresh();
     }
 }

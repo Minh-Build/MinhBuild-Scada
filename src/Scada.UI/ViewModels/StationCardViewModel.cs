@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Scada.Core.Alarms;
 using Scada.Core.Tags;
+using Scada.UI.Services;
 
 namespace Scada.UI.ViewModels;
 
@@ -124,38 +125,38 @@ public sealed class StationCardViewModel : ObservableObject
         if (!alive)
         {
             State = StationState.Lost;
-            StateText = "KHÔNG RÕ";
+            StateText = Loc.T("St.Unknown");
             MessageKind = StationMessageKind.Lost;
             var lostFor = now - (_lostSince ?? now);
             Message = service.LastAliveTime == default
-                ? $"Chưa kết nối được · {service.LostReason}"
-                : $"Mất kết nối {Duration(lostFor)} · số liệu lúc {service.LastAliveTime:HH:mm:ss}";
+                ? Loc.F("Msg.NotConnected", service.LostReason)
+                : Loc.F("Msg.Lost", Duration(lostFor), service.LastAliveTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
             Rank = 1;
         }
         else if (heavy is not null)
         {
             State = StationState.Heavy;
-            StateText = "HEAVY ALARM";
+            StateText = Loc.T("St.Heavy");
             MessageKind = StationMessageKind.Heavy;
-            string ack = heavy.IsAcked ? $"Đã xác nhận ({heavy.AckUser})" : "Chưa xác nhận";
+            string ack = heavy.IsAcked ? Loc.F("Msg.Acked", heavy.AckUser) : Loc.T("Msg.NotAcked");
             Message = $"{Code(heavy)} {heavy.Text} · {Duration(now - heavy.TimeOn)} · {ack}";
             Rank = 0;
         }
         else
         {
             State = auto ? StationState.Auto : StationState.Manual;
-            StateText = auto ? "AUTO" : "MANUAL";
+            StateText = Loc.T(auto ? "St.Auto" : "St.Manual");
             if (light.Count > 0)
             {
                 var l = light[0];
                 MessageKind = StationMessageKind.Light;
-                Message = $"{Code(l)} {l.Text} · từ {l.TimeOn:HH:mm:ss}" + (light.Count > 1 ? $" (+{light.Count - 1})" : "");
+                Message = $"{Code(l)} {l.Text} · " + Loc.F("Msg.Since", l.TimeOn.ToString("HH:mm:ss", CultureInfo.InvariantCulture)) + (light.Count > 1 ? $" (+{light.Count - 1})" : "");
                 Rank = 2;
             }
             else
             {
                 MessageKind = auto ? StationMessageKind.Normal : StationMessageKind.Info;
-                Message = auto ? "Hoạt động bình thường" : "Chế độ tay (MANUAL)";
+                Message = Loc.T(auto ? "Msg.Normal" : "Msg.Manual");
                 Rank = 3;
             }
         }

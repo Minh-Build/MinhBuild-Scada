@@ -6,6 +6,8 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Resources/Theme.xaml"/>
+                <!-- Ngôn ngữ: Loc.Apply() thay file này bằng en.xaml / ko.xaml -->
+                <ResourceDictionary Source="Resources/Lang/vi.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

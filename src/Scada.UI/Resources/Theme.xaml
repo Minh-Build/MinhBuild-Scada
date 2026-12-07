@@ -30,6 +30,7 @@
     <conv:MachineStateToBrushConverter x:Key="StateBrush"/>
     <conv:PageKeyConverter x:Key="PageKey"/>
     <conv:WidthToColumnsConverter x:Key="WidthToColumns"/>
+    <conv:InverseBoolConverter x:Key="InverseBool"/>
 
     <!-- ===== Chữ ===== -->
     <Style x:Key="PageTitle" TargetType="TextBlock">

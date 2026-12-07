@@ -40,6 +40,9 @@ public sealed class RangeState
 
     public bool GetBit(int index) =>
         index >= 0 && index < Length && (Words[index / 16] & (1 << (index % 16))) != 0;
+
+    /// <summary>Word thứ index của dải (dải Word). Ngoài dải trả 0.</summary>
+    public short GetWord(int index) => index >= 0 && index < WordCount ? Words[index] : (short)0;
 }
 
 /// <summary>
@@ -207,6 +210,29 @@ public sealed class DeviceService : IAsyncDisposable
 
         range.NextDueTicks = 0; // đọc lại ngay để hiển thị giá trị PLC đã nhận
         _log.LogInformation("[{Plc}] Ghi {Tag} ({Address}) = {Value}", Name, def.Name, address, value);
+    }
+
+    /// <summary>
+    /// Ghi trực tiếp 1 bit / 1 word theo vị trí trong dải Ghi Bit / Ghi Word (khu INTERFACE).
+    /// Không cần khai báo tag. Kiểm tra quyền do giao diện làm.
+    /// </summary>
+    public async Task WriteRawAsync(RangeKind kind, int offset, int value, CancellationToken ct = default)
+    {
+        if (kind is not (RangeKind.WriteBit or RangeKind.WriteWord))
+            throw new InvalidOperationException("Chỉ được ghi vào dải Ghi Bit / Ghi Word");
+        if (!_ranges.TryGetValue(kind, out var range) || offset < 0 || offset >= range.Length)
+            throw new ArgumentOutOfRangeException(nameof(offset), "Vị trí nằm ngoài dải");
+        if (!_plc.IsConnected) throw new InvalidOperationException("Chưa kết nối PLC");
+        if (kind == RangeKind.WriteWord && value is < short.MinValue or > ushort.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(value), "Giá trị vượt 16 bit");
+
+        var address = range.Start.Offset(offset);
+        if (kind == RangeKind.WriteBit)
+            await _plc.WriteBitsAsync(address, [value != 0], ct).ConfigureAwait(false);
+        else
+            await _plc.WriteWordsAsync(address, [unchecked((short)value)], ct).ConfigureAwait(false);
+        range.NextDueTicks = 0;
+        _log.LogInformation("[{Plc}] Ghi trực tiếp {Address} = {Value}", Name, address, value);
     }
 
     private async Task RunAsync(CancellationToken ct)

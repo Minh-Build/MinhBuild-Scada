@@ -9,7 +9,10 @@ namespace Scada.Core.Devices;
 ///
 ///   Đọc Bit  B0…   : B0 Running, B1 AutoMode, B2 WaitIn, B3 WaitOut
 ///   Ghi Bit  B100… : B100 Start, B101 Stop, B102 Reset lỗi, B103 Chọn Auto (bật/tắt), B104 Xóa bộ đếm
-///   Đọc Word W0…   : W0 heartbeat PLC, W2–W3 số vào, W4–W5 số ra, W6 CT, W7 CT chuẩn, W8 tỉ lệ vận hành, W10–W19 model
+///   Đọc Bit  B4 Laser ON, B5 Xylanh kẹp, B6 Cửa an toàn (mẫu trạm Laser)
+///   Đọc Word W0…   : W0 heartbeat PLC, W2–W3 số vào, W4–W5 số ra, W6 CT, W7 CT chuẩn, W8 tỉ lệ vận hành, W10–W19 model,
+///                    W20–W23 tọa độ X/Y (Int32 ×0.01 mm), W24 tần số, W25 công suất, W26 số lần cắt, W27 áp suất khí
+///   Ghi Word W101 công suất đặt, W102 tần số đặt, W103 số chương trình
 ///   Ghi Word W100… : W100 heartbeat PC
 ///   Alarm    W200… : 16 alarm/word; Error = Heavy (máy dừng), Warning = Light (máy vẫn chạy)
 /// </summary>
@@ -39,6 +42,9 @@ public static class StationTemplate
             Bit(RangeKind.ReadBit, 1, "AutoMode", "Chế độ Auto", "Trạng thái", dash: true),
             Bit(RangeKind.ReadBit, 2, "WaitIn", "Chờ phôi", "Trạng thái"),
             Bit(RangeKind.ReadBit, 3, "WaitOut", "Chờ xả", "Trạng thái"),
+            Bit(RangeKind.ReadBit, 4, "LaserOn", "Nguồn laser ON", "Laser", dash: true),
+            Bit(RangeKind.ReadBit, 5, "ClampClosed", "Xylanh kẹp đóng", "Laser", dash: true),
+            Bit(RangeKind.ReadBit, 6, "DoorClosed", "Cửa an toàn đóng", "Laser"),
             // Ghi Bit (PC → PLC)
             Bit(RangeKind.WriteBit, 0, "BtnStart", "START", "Điều khiển", dash: true),
             Bit(RangeKind.WriteBit, 1, "BtnStop", "STOP", "Điều khiển", dash: true),
@@ -52,7 +58,17 @@ public static class StationTemplate
             Word(6, "CycleTime", "Cycle time", "s", "Sản lượng", TagDataType.Int16, log: true, scale: 0.1),
             Word(7, "CycleTimeStd", "Cycle time chuẩn", "s", "Sản lượng", TagDataType.Int16, scale: 0.1),
             Word(8, "Availability", "Tỉ lệ vận hành", "%", "Sản lượng", TagDataType.Int16, log: true, scale: 0.1),
-            new() { Range = RangeKind.ReadWord, Offset = 16, Name = "Model", DataType = TagDataType.String, Chars = 20, Description = "Model", Group = "Sản lượng", ShowOnDashboard = true },
+            new() { Range = RangeKind.ReadWord, Offset = 16, Name = "Model", DataType = TagDataType.String, Chars = 20, Description = "Model", Group = "Sản lượng" },
+            Word(32, "PosX", "Tọa độ X", "mm", "Laser", TagDataType.Int32, dash: false, scale: 0.01),
+            Word(34, "PosY", "Tọa độ Y", "mm", "Laser", TagDataType.Int32, dash: false, scale: 0.01),
+            Word(36, "Frequency", "Tần số cắt", "kHz", "Laser", TagDataType.Int16),
+            Word(37, "Power", "Công suất", "%", "Laser", TagDataType.Int16),
+            Word(38, "CutCount", "Số lần cắt", "lần", "Laser", TagDataType.Int16),
+            Word(39, "AirPressure", "Áp suất khí", "MPa", "Laser", TagDataType.Int16, scale: 0.01),
+            // Ghi Word (PC → PLC), W100 = heartbeat PC
+            new() { Range = RangeKind.WriteWord, Offset = 1, Name = "PowerSet", DataType = TagDataType.Int16, Description = "Công suất đặt", Unit = "%", Group = "Cài đặt", Min = 0, Max = 100, WriteLevel = UserLevel.Engineer },
+            new() { Range = RangeKind.WriteWord, Offset = 2, Name = "FreqSet", DataType = TagDataType.Int16, Description = "Tần số đặt", Unit = "kHz", Group = "Cài đặt", Min = 1, Max = 100, WriteLevel = UserLevel.Engineer },
+            new() { Range = RangeKind.WriteWord, Offset = 3, Name = "ProgramNo", DataType = TagDataType.Int16, Description = "Số chương trình cắt", Group = "Cài đặt", Min = 0, Max = 999, WriteLevel = UserLevel.Engineer },
         ],
         Alarms =
         [

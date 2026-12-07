@@ -23,6 +23,9 @@ SCADA khai báo bản đồ này trong `Scada.Core/Devices/StationTemplate.cs`.
 | B1 | AutoMode | ON = AUTO, OFF = MANUAL |
 | B2 | WaitIn | Chờ phôi (dự phòng tính nút cổ chai) |
 | B3 | WaitOut | Chờ xả (dự phòng) |
+| B4 | LaserOn | Nguồn laser ON (trạm Laser) |
+| B5 | ClampClosed | Xylanh kẹp đóng |
+| B6 | DoorClosed | Cửa an toàn đóng |
 
 ### Ghi Bit (PC → PLC) — dải B100, 64 bit
 | Địa chỉ | Tag | Kiểu nút | Ý nghĩa |
@@ -43,11 +46,20 @@ SCADA khai báo bản đồ này trong `Scada.Core/Devices/StationTemplate.cs`.
 | W7 | CycleTimeStd | Int16 × 0.1 | s |
 | W8 | Availability | Int16 × 0.1 | % |
 | W10–W19 | Model | Chuỗi 20 ký tự ($MOV) | — |
+| W20–W21 | PosX | Int32 × 0.01 (trạm Laser) | mm |
+| W22–W23 | PosY | Int32 × 0.01 (trạm Laser) | mm |
+| W24 | Frequency | Int16 | kHz |
+| W25 | Power | Int16 | % |
+| W26 | CutCount | Int16 | lần |
+| W27 | AirPressure | Int16 × 0.01 | MPa |
 
 ### Ghi Word (PC → PLC) — dải W100, 32 word
 | Địa chỉ | Tag | Ý nghĩa |
 |---|---|---|
 | W100 | (heartbeat PC) | SCADA +1 mỗi giây |
+| W101 | PowerSet | Công suất đặt (%), cấp Kỹ thuật |
+| W102 | FreqSet | Tần số đặt (kHz), cấp Kỹ thuật |
+| W103 | ProgramNo | Số chương trình cắt, cấp Kỹ thuật |
 
 ### Alarm — dải W200, 16 alarm/word
 | Bit | Nội dung | Mức |
@@ -60,6 +72,8 @@ SCADA khai báo bản đồ này trong `Scada.Core/Devices/StationTemplate.cs`.
 | W200.F | PLC không nhận được heartbeat từ SCADA | Light |
 
 Heavy = máy dừng (SCADA: viền đỏ nháy đến khi xác nhận). Light = máy vẫn chạy (SCADA: dải vàng).
+
+> Các địa chỉ laser (B4–B6, W20–W27, W101–W103) là mẫu cho trạm Laser; chương trình `PLC_Tram_Chuan_R02.gx3` chưa ghi các ô này (SCADA hiện 0).
 
 ## 3. Chương trình PC_Interface (ladder, dạng danh sách lệnh)
 

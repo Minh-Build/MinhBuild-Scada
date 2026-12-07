@@ -86,6 +86,15 @@ tools/             build.bat, run.bat, publish.bat, git_commit.bat
   chấm góc phải = kết nối (xanh nháy theo heartbeat PLC, xám đứng yên); độ sáng số liệu = độ mới; dải đáy = alarm/thông báo.
 - Lưới tự co giãn: thẻ 380–520 px, số cột = độ rộng ÷ ~396. Bất thường lên đầu (Heavy → mất kết nối → Light). Bấm thẻ → Chi tiết trạm.
 
+## Trang Chi tiết trạm & INTERFACE (từ v0.4)
+- INTERFACE: PC_BIT = dải Ghi Bit, PC_WORD = dải Ghi Word, PLC_BIT = dải Đọc Bit, PLC_WORD = dải Đọc Word.
+  Mỗi địa chỉ một dòng (không gộp tag 2 word), cột cố định, DEC / HEX / STRING. Ghi trực tiếp: chỉ dải PC, quyền Kỹ thuật.
+- Khu giữa là khung mẫu: mô phỏng đường cắt (PosX/PosY), thông số (tag ShowOnDashboard), sản lượng, nút (Ghi Bit ShowOnDashboard).
+
+## Đa ngôn ngữ (từ v0.4)
+- Chuỗi trong `Scada.UI/Resources/Lang/{vi,en,ko}.xaml`. XAML: `{DynamicResource Khóa}`, code: `Loc.T("Khóa")`.
+- Thêm chuỗi mới: thêm đủ 3 file. Chuỗi không bắt đầu bằng dấu `{`.
+
 ## Tiêu chuẩn bắt tay PC ↔ PLC
 - Heartbeat PC → PLC: PC tăng word heartbeat (dải Ghi Word +0) mỗi giây. PLC thấy đứng yên > 5 s thì bật alarm bit 15.
 - Heartbeat PLC → PC: PLC tăng W0 mỗi giây (SM412 → INCP). SCADA thấy đứng yên > 3 s = MẤT KẾT NỐI (kể cả PLC STOP mà mạng vẫn thông),

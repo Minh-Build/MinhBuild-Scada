@@ -27,9 +27,9 @@ public sealed class MainViewModel : ObservableObject
     public MainViewModel(AppHost host)
     {
         Host = host;
+        Loc.Apply(host.Options.Language);
         Overview = new OverviewViewModel(this);
         Dashboard = new DashboardViewModel(this);
-        Monitor = new MonitorViewModel(this);
         Alarms = new AlarmsViewModel(this);
         Data = new DataViewModel(this);
         Settings = new SettingsViewModel(this);
@@ -59,7 +59,6 @@ public sealed class MainViewModel : ObservableObject
 
     public OverviewViewModel Overview { get; }
     public DashboardViewModel Dashboard { get; }
-    public MonitorViewModel Monitor { get; }
     public AlarmsViewModel Alarms { get; }
     public DataViewModel Data { get; }
     public SettingsViewModel Settings { get; }
@@ -82,11 +81,28 @@ public sealed class MainViewModel : ObservableObject
         {
             if (!SetProperty(ref _selectedDevice, value)) return;
             Dashboard.OnDeviceChanged();
-            Monitor.OnDeviceChanged();
         }
     }
 
     public string MachineName => Host.Options.MachineName;
+
+    // ----- Ngôn ngữ -----
+    public IReadOnlyList<LanguageOption> Languages => Loc.Languages;
+
+    public LanguageOption SelectedLanguage
+    {
+        get => Loc.Languages.First(l => l.Code == Loc.Current);
+        set
+        {
+            if (value is null || value.Code == Loc.Current) return;
+            Loc.Apply(value.Code);
+            Host.Options.Language = value.Code;
+            try { Scada.Data.JsonFile.Save(AppHost.SettingsPath, Host.Options); }
+            catch (Exception ex) { Serilog.Log.Warning(ex, "Không lưu được ngôn ngữ"); }
+            OnPropertyChanged();
+            Dashboard.Interface.Build();
+        }
+    }
     public string VersionText => "v" + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "?");
 
     public object CurrentPage { get => _currentPage; private set => SetProperty(ref _currentPage, value); }
@@ -189,7 +205,6 @@ public sealed class MainViewModel : ObservableObject
         SelectedDevice = Devices.FirstOrDefault(d => d.Id == selectedId) ?? Devices.FirstOrDefault();
         Overview.Build(Devices);
         Dashboard.OnDeviceChanged();
-        Monitor.OnDeviceChanged();
         _alarmsDirty = true;
     }
 
@@ -199,7 +214,6 @@ public sealed class MainViewModel : ObservableObject
         CurrentPage = key switch
         {
             "Dashboard" => Dashboard,
-            "Monitor" => Monitor,
             "Alarms" => Alarms,
             "Data" => Data,
             "Settings" => Settings,
@@ -292,7 +306,7 @@ public sealed class MainViewModel : ObservableObject
         }
 
         Overview.Refresh();
-        Dashboard.Refresh();
+        Dashboard.Refresh(CurrentPage == Dashboard);
         if (CurrentPage is LogViewModel) LogPage.Refresh();
     }
 

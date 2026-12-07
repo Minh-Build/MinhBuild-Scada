@@ -248,4 +248,23 @@ public class DeviceTests
         await cts.CancelAsync();
         await beat;
     }
+
+    [Fact]
+    public async Task WriteRaw_OnlyWriteRanges_AndReadBack()
+    {
+        var cfg = TestHelpers.SmallConfig();
+        var plc = new SimulatorPlc();
+        await using var device = new DeviceService(cfg, plc);
+        device.Start();
+        await TestHelpers.WaitUntil(() => device.IsConnected);
+
+        await device.WriteRawAsync(RangeKind.WriteWord, 5, 0xABCD);   // W105, giá trị > 32767 vẫn ghi được (16 bit)
+        await device.WriteRawAsync(RangeKind.WriteBit, 7, 1);         // B107
+        Assert.Equal(unchecked((short)0xABCD), plc.GetWord("W105"));
+        Assert.True(plc.GetBit("B107"));
+        await TestHelpers.WaitUntil(() => device.Ranges[RangeKind.WriteWord].GetWord(5) == unchecked((short)0xABCD));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => device.WriteRawAsync(RangeKind.ReadWord, 0, 1));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => device.WriteRawAsync(RangeKind.WriteWord, 99, 1));
+    }
 }

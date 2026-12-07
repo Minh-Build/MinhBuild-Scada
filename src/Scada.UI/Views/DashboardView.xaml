@@ -6,122 +6,435 @@
              xmlns:vm="clr-namespace:Scada.UI.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:DashboardViewModel}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel>
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Chi tiết trạm" Style="{StaticResource PageTitle}"/>
-                <TextBlock Text="{Binding Device.DisplayName, StringFormat=' – {0}'}" Style="{StaticResource PageTitle}" Foreground="{StaticResource SubTextBrush}"/>
-            </StackPanel>
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="CutBrush" Color="#F97316"/>
+        <SolidColorBrush x:Key="Panel3Brush" Color="#20252B"/>
+        <SolidColorBrush x:Key="RowLineBrush" Color="#262C33"/>
 
-            <!-- Hàng trạng thái chính -->
-            <UniformGrid Columns="4">
-                <Border Style="{StaticResource Card}">
+        <Style x:Key="Box" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}"/>
+        </Style>
+
+        <!-- Tab INTERFACE và nút kiểu hiển thị: RadioButton dạng nút -->
+        <Style x:Key="TabButton" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="B" Background="{StaticResource BgBrush}" BorderBrush="#2A3038" BorderThickness="1,1,1,3"
+                                CornerRadius="6,6,0,0" Height="38" Margin="2,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.FontSize="12" TextElement.FontWeight="Bold" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="B" Property="Background" Value="{StaticResource PanelBrush}"/>
+                                <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FormatButton" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#C9D1D9"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="B" Background="{StaticResource BgBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                CornerRadius="5" Height="26" Padding="10,0" Margin="0,0,6,0">
+                            <ContentPresenter VerticalAlignment="Center"
+                                              TextElement.FontSize="12" TextElement.FontWeight="Bold" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="B" Property="Background" Value="{StaticResource SelectBrush}"/>
+                                <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="#4B535D"/>
+                                <Setter TargetName="B" Property="Background" Value="{StaticResource BgBrush}"/>
+                                <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Lưới nền 20 mm cho khung mô phỏng -->
+        <DrawingBrush x:Key="GridBrush" TileMode="Tile" Viewport="0,0,20,20" ViewportUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <GeometryDrawing Geometry="M0,0 L20,0 M0,0 L0,20">
+                    <GeometryDrawing.Pen><Pen Brush="#232A33" Thickness="0.6"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="440"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= TRÁI: thông tin trạm + bảng điều khiển ================= -->
+        <Grid Margin="0,0,12,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Thông tin trạm -->
+            <Border Style="{StaticResource Box}" Background="{StaticResource Panel3Brush}" Padding="16,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Trạng thái máy" Style="{StaticResource Caption}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Ellipse Width="26" Height="26" Fill="{Binding State, Converter={StaticResource StateBrush}}"/>
-                            <TextBlock Text="{Binding StateText}" FontSize="26" FontWeight="Bold" Margin="12,0,0,0"
-                                       Foreground="{Binding State, Converter={StaticResource StateBrush}}" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{DynamicResource Det.Station}" Style="{StaticResource Label}" FontSize="13" Width="56" VerticalAlignment="Center"/>
+                            <ComboBox Width="300" Height="38" FontSize="16" FontWeight="Bold"
+                                      ItemsSource="{Binding Devices}" SelectedItem="{Binding Device}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:DeviceItemViewModel}">
+                                        <Grid MinWidth="250">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse Width="10" Height="10" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                     Fill="{Binding IsConnected, Converter={StaticResource ConnBrush}}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding DisplayName}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="11" FontWeight="Normal" Margin="12,0,0,0"
+                                                       Foreground="{Binding IsConnected, Converter={StaticResource ConnBrush}}" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Text="{DynamicResource Det.Model}" Style="{StaticResource Label}" FontSize="13" Width="56"/>
+                            <TextBlock Text="{Binding Model}" FontFamily="Consolas" FontSize="13"/>
                         </StackPanel>
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="Số lượng vào" Style="{StaticResource Caption}"/>
-                        <TextBlock Text="{Binding TotalText}" FontSize="32" FontWeight="Bold" Margin="0,6,0,0"/>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="Tỉ lệ ra / vào" Style="{StaticResource Caption}"/>
-                        <TextBlock Text="{Binding YieldText}" FontSize="32" FontWeight="Bold" Margin="0,6,0,0"
-                                   Foreground="{StaticResource OkBrush}"/>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="Alarm đang xảy ra" Style="{StaticResource Caption}"/>
-                        <TextBlock Text="{Binding ActiveAlarms}" FontSize="32" FontWeight="Bold" Margin="0,6,0,0"/>
-                    </StackPanel>
-                </Border>
-            </UniformGrid>
+                    <Grid Grid.Column="2" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="{DynamicResource Det.Ip}" Style="{StaticResource Label}" FontSize="13" Margin="0,0,14,6"/>
+                        <TextBlock Grid.Column="1" Text="{Binding IpText}" FontFamily="Consolas" FontSize="14"/>
+                        <TextBlock Grid.Row="1" Text="{DynamicResource Det.Conn}" Style="{StaticResource Label}" FontSize="13" Margin="0,0,14,0"/>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
+                            <Ellipse Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#166534"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Pulse}" Value="True"><Setter Property="Fill" Value="#4ADE80"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding IsAlive}" Value="False"><Setter Property="Fill" Value="#64748B"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock FontWeight="Bold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{DynamicResource Conn.On}"/>
+                                        <Setter Property="Foreground" Value="#4ADE80"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAlive}" Value="False">
+                                                <Setter Property="Text" Value="{DynamicResource Conn.Off}"/>
+                                                <Setter Property="Foreground" Value="#94A3B8"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
 
-            <!-- Thông số -->
-            <TextBlock Text="Thông số" Style="{StaticResource SectionTitle}"/>
-            <ItemsControl ItemsSource="{Binding Device.Cards}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:TagItemViewModel}">
-                        <Border Style="{StaticResource Card}" Width="230" Height="118">
+            <!-- Bảng điều khiển -->
+            <Grid Grid.Row="1" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="300"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Mô phỏng đường cắt -->
+                <Border Style="{StaticResource Box}" Padding="14,10" Margin="0,0,12,0">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" LastChildFill="False">
+                            <TextBlock Text="{DynamicResource Det.Path}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Det.PathHint}" Style="{StaticResource Label}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <Button DockPanel.Dock="Right" Content="{DynamicResource Det.ClearPath}" Command="{Binding ClearPathCommand}"
+                                    MinHeight="28" Padding="10,2" FontSize="12"/>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center">
+                                <Rectangle Width="16" Height="3" Fill="{StaticResource CutBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource Det.Done}" Style="{StaticResource Label}" Margin="6,0,14,0"/>
+                                <Ellipse Width="9" Height="9" Fill="#FDBA74" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource Det.Head}" Style="{StaticResource Label}" Margin="6,0,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Background="#14181D" CornerRadius="6" ClipToBounds="True">
                             <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="{Binding DisplayName}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
-                                <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Ellipse Style="{StaticResource Lamp}" Width="20" Height="20" Margin="0,0,10,0"
-                                             Fill="{Binding IsOn, Converter={StaticResource OnOffBrush}}"
-                                             Visibility="{Binding IsBool, Converter={StaticResource BoolToVis}}"/>
-                                    <TextBlock Text="{Binding DisplayValue}" FontSize="28" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{Binding Unit}" Style="{StaticResource Caption}" FontSize="15"
-                                               Margin="6,0,0,4" VerticalAlignment="Bottom"/>
-                                </StackPanel>
-                                <TextBlock Grid.Row="2" Text="{Binding Address}" Style="{StaticResource Caption}" FontSize="11"/>
+                                <Viewbox Stretch="Uniform" Margin="10"
+                                         Visibility="{Binding HasPath, Converter={StaticResource BoolToVis}}">
+                                    <Canvas Width="{Binding AreaWidth}" Height="{Binding AreaHeight}" Background="{StaticResource GridBrush}">
+                                        <Rectangle Width="{Binding AreaWidth}" Height="{Binding AreaHeight}" Stroke="{StaticResource LineBrush}" StrokeThickness="1"/>
+                                        <Polyline Points="{Binding TrailPoints}" Stroke="{StaticResource CutBrush}" StrokeThickness="3"
+                                                  StrokeLineJoin="Round"/>
+                                        <Canvas>
+                                            <Canvas.RenderTransform>
+                                                <TranslateTransform X="{Binding HeadX}" Y="{Binding HeadY}"/>
+                                            </Canvas.RenderTransform>
+                                            <Ellipse Canvas.Left="-14" Canvas.Top="-14" Width="28" Height="28" Fill="#2EF97316"/>
+                                            <Ellipse Canvas.Left="-5" Canvas.Top="-5" Width="10" Height="10" Fill="#FDBA74"/>
+                                            <Line X1="-18" X2="18" Y1="0" Y2="0" Stroke="#FDBA74" StrokeThickness="1.2"/>
+                                            <Line X1="0" X2="0" Y1="-18" Y2="18" Stroke="#FDBA74" StrokeThickness="1.2"/>
+                                        </Canvas>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Text="{DynamicResource Det.NoPath}" Style="{StaticResource Label}" FontSize="14"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Visibility="{Binding HasPath, Converter={StaticResource InvBoolToVis}}"/>
+                                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12" Padding="10,5" CornerRadius="6"
+                                        Background="#D914181D" Visibility="{Binding HasPath, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding PosText}" FontFamily="Consolas" FontSize="13" Foreground="#FDBA74"/>
+                                </Border>
                             </Grid>
                         </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                    </DockPanel>
+                </Border>
 
-            <!-- Nút điều khiển -->
-            <TextBlock Text="Điều khiển" Style="{StaticResource SectionTitle}"/>
-            <ItemsControl ItemsSource="{Binding Device.Controls}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:TagItemViewModel}">
-                        <Button MinWidth="150" Height="56" FontSize="16" FontWeight="SemiBold"
-                                Margin="0,0,12,12" ToolTip="{Binding Address}"
-                                Command="{Binding DataContext.PressCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource AccentButton}">
-                                    <Style.Triggers>
+                <!-- Thông số, sản lượng, điều khiển -->
+                <DockPanel Grid.Column="1">
+                    <!-- Nút điều khiển -->
+                    <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Device.Controls}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:TagItemViewModel}">
+                                <Button Height="46" FontSize="14" FontWeight="Bold" Margin="0,8,8,0" ToolTip="{Binding Address}"
+                                        Command="{Binding DataContext.PressCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource AccentButton}">
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsToggle}" Value="True"/>
+                                                        <Condition Binding="{Binding IsOn}" Value="True"/>
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Background" Value="{StaticResource OkBrush}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource OkBrush}"/>
+                                                </MultiDataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsToggle}" Value="True"/>
+                                                        <Condition Binding="{Binding IsOn}" Value="False"/>
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Background" Value="{StaticResource Panel2Brush}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Sản lượng -->
+                    <Border DockPanel.Dock="Bottom" Style="{StaticResource Box}" Padding="10,8" Margin="0,10,0,0">
+                        <UniformGrid Columns="4">
+                            <StackPanel><TextBlock Text="{DynamicResource Card.In}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Card.InText}" FontSize="16" FontWeight="Bold"/></StackPanel>
+                            <StackPanel><TextBlock Text="{DynamicResource Card.Out}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Card.OutText}" FontSize="16" FontWeight="Bold"/></StackPanel>
+                            <StackPanel><TextBlock Text="{DynamicResource Card.Cycle}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Card.CycleText}" FontSize="16" FontWeight="Bold"/></StackPanel>
+                            <StackPanel><TextBlock Text="{DynamicResource Card.Avail}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Card.AvailabilityText}" FontSize="16" FontWeight="Bold"/></StackPanel>
+                        </UniformGrid>
+                    </Border>
+
+                    <!-- Thông số -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Params}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Columns="2" VerticalAlignment="Top"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:TagItemViewModel}">
+                                    <Border Style="{StaticResource Box}" Padding="10,7" Margin="0,0,8,8" ToolTip="{Binding Address}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding DisplayName}" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock x:Name="Val" Text="{Binding DisplayValue}" FontSize="20" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding Unit}" Style="{StaticResource Label}" Margin="5,0,0,3" VerticalAlignment="Bottom"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding IsToggle}" Value="True"/>
+                                                <Condition Binding="{Binding IsBool}" Value="True"/>
                                                 <Condition Binding="{Binding IsOn}" Value="True"/>
                                             </MultiDataTrigger.Conditions>
-                                            <Setter Property="Background" Value="{StaticResource OkBrush}"/>
-                                            <Setter Property="BorderBrush" Value="{StaticResource OkBrush}"/>
+                                            <Setter TargetName="Val" Property="Foreground" Value="#4ADE80"/>
                                         </MultiDataTrigger>
-                                        <MultiDataTrigger>
-                                            <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding IsToggle}" Value="True"/>
-                                                <Condition Binding="{Binding IsOn}" Value="False"/>
-                                            </MultiDataTrigger.Conditions>
-                                            <Setter Property="Background" Value="{StaticResource Panel2Brush}"/>
-                                            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
-                                        </MultiDataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                            <StackPanel>
-                                <TextBlock Text="{Binding DisplayName}" HorizontalAlignment="Center"/>
-                                <TextBlock Text="{Binding DisplayValue}" FontSize="11" FontWeight="Normal" HorizontalAlignment="Center"
-                                           Visibility="{Binding IsToggle, Converter={StaticResource BoolToVis}}"/>
-                            </StackPanel>
-                        </Button>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Text="Nút nhấn nhả: PC ghi 1, PLC xử lý xong tự reset về 0. Nút bật/tắt (xanh = đang bật): bấm để đổi trạng thái."
-                       Style="{StaticResource Caption}" FontSize="12"/>
-        </StackPanel>
-    </ScrollViewer>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
+        </Grid>
+
+        <!-- ================= PHẢI: INTERFACE ================= -->
+        <Border Grid.Column="1" Style="{StaticResource Box}" Background="{StaticResource Panel3Brush}" Padding="10" DataContext="{Binding Interface}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="INTERFACE" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,2,0,10"/>
+                <UniformGrid DockPanel.Dock="Top" Columns="4">
+                    <RadioButton Style="{StaticResource TabButton}" Content="PC_BIT"
+                                 IsChecked="{Binding Tab, Converter={StaticResource PageKey}, ConverterParameter=PC_BIT}"/>
+                    <RadioButton Style="{StaticResource TabButton}" Content="PC_WORD"
+                                 IsChecked="{Binding Tab, Converter={StaticResource PageKey}, ConverterParameter=PC_WORD}"/>
+                    <RadioButton Style="{StaticResource TabButton}" Content="PLC_BIT"
+                                 IsChecked="{Binding Tab, Converter={StaticResource PageKey}, ConverterParameter=PLC_BIT}"/>
+                    <RadioButton Style="{StaticResource TabButton}" Content="PLC_WORD"
+                                 IsChecked="{Binding Tab, Converter={StaticResource PageKey}, ConverterParameter=PLC_WORD}"/>
+                </UniformGrid>
+                <Border DockPanel.Dock="Top" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,1,1" Padding="10,7">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding DirectionText}" Style="{StaticResource Label}"/>
+                        <TextBlock Text="{Binding RangeText}" FontFamily="Consolas" FontSize="12" Foreground="#7DD3FC"/>
+                    </DockPanel>
+                </Border>
+                <Border DockPanel.Dock="Top" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,1,1" Padding="10,6">
+                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsBitTab, Converter={StaticResource InverseBool}}">
+                        <TextBlock Text="{DynamicResource If.Display}" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <RadioButton Style="{StaticResource FormatButton}" Content="DEC" GroupName="Fmt"
+                                     IsChecked="{Binding Format, Converter={StaticResource PageKey}, ConverterParameter=DEC}"/>
+                        <RadioButton Style="{StaticResource FormatButton}" Content="HEX" GroupName="Fmt"
+                                     IsChecked="{Binding Format, Converter={StaticResource PageKey}, ConverterParameter=HEX}"/>
+                        <RadioButton Style="{StaticResource FormatButton}" Content="STRING" GroupName="Fmt"
+                                     IsChecked="{Binding Format, Converter={StaticResource PageKey}, ConverterParameter=STRING}"/>
+                    </StackPanel>
+                </Border>
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Label}" Margin="2,6,0,0" FontSize="11"
+                           Text="{DynamicResource If.WriteHint}"
+                           Visibility="{Binding IsWritableTab, Converter={StaticResource BoolToVis}}"/>
+                <!-- Tiêu đề cột: cố định, chừa chỗ thanh cuộn -->
+                <Grid DockPanel.Dock="Top" Background="{StaticResource Panel2Brush}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="72"/>
+                        <ColumnDefinition Width="90"/>
+                        <ColumnDefinition Width="18"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{DynamicResource If.Comment}" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="10,7"/>
+                    <TextBlock Grid.Column="1" Text="{DynamicResource If.Address}" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,7"/>
+                    <TextBlock Grid.Column="2" Text="{DynamicResource If.Value}" Style="{StaticResource Label}" FontWeight="SemiBold" Margin="0,7,8,7" HorizontalAlignment="Right"/>
+                </Grid>
+                <ListBox x:Name="RowList" ItemsSource="{Binding Rows}" Background="{StaticResource BgBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,1,1"
+                         Foreground="{StaticResource TextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Visible"
+                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="B" Background="Transparent" BorderBrush="{StaticResource RowLineBrush}" BorderThickness="0,0,0,1">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="B" Property="Background" Value="#22303C"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="B" Property="Background" Value="{StaticResource SelectBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:InterfaceRowViewModel}">
+                            <Grid Background="Transparent" Height="28">
+                                <Grid.InputBindings>
+                                    <MouseBinding Gesture="LeftDoubleClick"
+                                                  Command="{Binding DataContext.WriteCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                  CommandParameter="{Binding}"/>
+                                </Grid.InputBindings>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="72"/>
+                                    <ColumnDefinition Width="90"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="C" Text="{Binding CommentText}" FontSize="13" Margin="10,0,6,0" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding CommentText}"/>
+                                <TextBlock x:Name="A" Grid.Column="1" Text="{Binding Address}" FontFamily="Consolas" FontSize="12"
+                                           Foreground="#7DD3FC" VerticalAlignment="Center"/>
+                                <Border x:Name="V" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" Padding="6,1" CornerRadius="4" MinWidth="40">
+                                    <TextBlock x:Name="VT" Text="{Binding Value}" FontFamily="Consolas" FontSize="12" HorizontalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsUsed}" Value="False">
+                                    <Setter TargetName="C" Property="Foreground" Value="#6E7681"/>
+                                    <Setter TargetName="A" Property="Foreground" Value="#6E7681"/>
+                                    <Setter TargetName="VT" Property="Foreground" Value="#6E7681"/>
+                                </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsBit}" Value="True"/>
+                                        <Condition Binding="{Binding IsOn}" Value="True"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter TargetName="V" Property="Background" Value="#14532D"/>
+                                    <Setter TargetName="VT" Property="Foreground" Value="#BBF7D0"/>
+                                </MultiDataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsBit}" Value="True"/>
+                                        <Condition Binding="{Binding IsOn}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter TargetName="V" Property="Background" Value="{StaticResource Panel2Brush}"/>
+                                </MultiDataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+    </Grid>
 </UserControl>

@@ -15,6 +15,9 @@ public sealed class ScadaOptions
     public int LogRetentionDays { get; set; } = 30;
     public int DataRetentionDays { get; set; } = 365;
 
+    /// <summary>Ngôn ngữ giao diện: vi (mặc định), en, ko.</summary>
+    public string Language { get; set; } = "vi";
+
     /// <summary>Cấp khi chưa đăng nhập.</summary>
     public UserLevel DefaultLevel { get; set; } = UserLevel.Operator;
 

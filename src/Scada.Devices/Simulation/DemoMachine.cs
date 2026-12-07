@@ -34,6 +34,34 @@ internal sealed class DemoMachine
         SetWord("CycleTime", 123);
         SetWord("CycleTimeStd", 120);
         SetString("Model", "14-ABCDEFGHIKMNOP");
+        SetWord("Frequency", 20);
+        SetWord("Power", 85);
+        SetWord("AirPressure", 62);
+        SetBit("DoorClosed", true);
+        SetPosition(0);
+    }
+
+    /// <summary>Đường cắt mẫu (mm): hình chữ nhật bo góc rồi lỗ tròn. f = 0..1 trong 1 chu kỳ.</summary>
+    private void SetPosition(double f)
+    {
+        double x, y;
+        if (f < 0.7)
+        {
+            // Chữ nhật 100..360 × 80..300, chu vi 960
+            double d = f / 0.7 * 960;
+            if (d < 260) { x = 100 + d; y = 80; }
+            else if (d < 480) { x = 360; y = 80 + (d - 260); }
+            else if (d < 740) { x = 360 - (d - 480); y = 300; }
+            else { x = 100; y = 300 - (d - 740); }
+        }
+        else
+        {
+            double a = (f - 0.7) / 0.3 * 2 * Math.PI;
+            x = 450 + 45 * Math.Cos(a);
+            y = 150 + 45 * Math.Sin(a);
+        }
+        SetInt32("PosX", (int)Math.Round(x * 100));
+        SetInt32("PosY", (int)Math.Round(y * 100));
     }
 
     public void Tick(double dt)
@@ -74,6 +102,8 @@ internal sealed class DemoMachine
         }
         if (heavy || !GetBit("AutoMode")) SetBit("Running", false);
         bool running = GetBit("Running");
+        SetBit("LaserOn", running);
+        SetBit("ClampClosed", running);
 
         // Tỉ lệ vận hành = thời gian chạy / tổng thời gian
         _totalSec += dt;
@@ -91,7 +121,9 @@ internal sealed class DemoMachine
                 SetInt32("CountIn", GetInt32("CountIn") + 1);
                 if (_cycles % 10 != 0) SetInt32("CountOut", GetInt32("CountOut") + 1); // 1/10 hao hụt
                 SetWord("CycleTime", (short)_random.Next(118, 131));
+                SetWord("CutCount", unchecked((short)(GetWord("CutCount") + 1)));
             }
+            SetPosition(Math.Min(1, _cycleElapsed / cycle));
         }
 
         // Light alarm ngẫu nhiên: áp suất thấp, sắp hết vật liệu
