@@ -73,6 +73,9 @@ public sealed class MainViewModel : ObservableObject
 
     public ObservableCollection<DeviceItemViewModel> Devices { get; } = [];
 
+    /// <summary>Trạm đang bật (combo box Chi tiết trạm). Trạm tắt trong Cài đặt không hiện, giống trang Tổng quan.</summary>
+    public ObservableCollection<DeviceItemViewModel> ActiveDevices { get; } = [];
+
     /// <summary>PLC đang xem (Tổng quan, Giám sát). Đổi ở thanh trên.</summary>
     public DeviceItemViewModel? SelectedDevice
     {
@@ -201,8 +204,11 @@ public sealed class MainViewModel : ObservableObject
     {
         var selectedId = SelectedDevice?.Id;
         Devices.Clear();
+        ActiveDevices.Clear();
         foreach (var d in Host.Devices.Devices) Devices.Add(new DeviceItemViewModel(d));
-        SelectedDevice = Devices.FirstOrDefault(d => d.Id == selectedId) ?? Devices.FirstOrDefault();
+        foreach (var d in Devices.Where(d => d.Enabled)) ActiveDevices.Add(d);
+        SelectedDevice = ActiveDevices.FirstOrDefault(d => d.Id == selectedId) ?? ActiveDevices.FirstOrDefault()
+            ?? Devices.FirstOrDefault();
         Overview.Build(Devices);
         Dashboard.OnDeviceChanged();
         _alarmsDirty = true;

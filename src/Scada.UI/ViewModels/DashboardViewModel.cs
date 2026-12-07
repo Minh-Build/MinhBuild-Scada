@@ -62,7 +62,7 @@ public sealed class DashboardViewModel : ObservableObject
     public AsyncRelayCommand<TagItemViewModel> PressCommand { get; }
     public RelayCommand ClearPathCommand { get; }
 
-    public System.Collections.ObjectModel.ObservableCollection<DeviceItemViewModel> Devices => _main.Devices;
+    public System.Collections.ObjectModel.ObservableCollection<DeviceItemViewModel> Devices => _main.ActiveDevices;
 
     /// <summary>Trạm đang xem (combo box). Đổi ở đây = đổi trạm của cả phần mềm.</summary>
     public DeviceItemViewModel? Device
@@ -104,7 +104,6 @@ public sealed class DashboardViewModel : ObservableObject
             { card.InTag, card.OutTag, card.CycleTag, card.AvailabilityTag, card.ModelTag, card.AutoTag, card.PosXTag, card.PosYTag, "CycleTimeStd", "Running" };
         Params = d.Cards.Where(t => !hidden.Contains(t.Name)).ToList();
         OnPropertyChanged(nameof(Params));
-        IpText = cfg.IsSimulator ? "Mô phỏng" : $"{cfg.IpAddress} : {cfg.Port}";
         AreaWidth = cfg.Card.AreaWidthMm > 0 ? cfg.Card.AreaWidthMm : 600;
         AreaHeight = cfg.Card.AreaHeightMm > 0 ? cfg.Card.AreaHeightMm : 400;
         HasPath = d.Find(card.PosXTag) is not null && d.Find(card.PosYTag) is not null;
@@ -118,6 +117,9 @@ public sealed class DashboardViewModel : ObservableObject
         if (d is null) return;
         var svc = d.Service;
         Card = _main.Overview.Stations.FirstOrDefault(c => c.Device == d);
+        // IP:Port đang dùng thật (đọc mỗi lần để đúng ngay sau khi đổi Cài đặt hoặc đổi ngôn ngữ)
+        var cfgNow = svc.Config;
+        IpText = cfgNow.IsSimulator ? Services.Loc.T("Det.Sim") : $"{cfgNow.IpAddress}:{cfgNow.Port}";
         IsAlive = svc.IsAlive;
         Pulse = IsAlive && (!svc.UsesPlcHeartbeat || (DateTime.Now - svc.LastBeatTime).TotalMilliseconds < 450);
         Model = d.Find(svc.Config.Card.ModelTag) is { } m && (m.IsGood || m.Timestamp != default) ? m.Text : "—";

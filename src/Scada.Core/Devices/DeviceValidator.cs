@@ -1,4 +1,3 @@
-using System.Net;
 using Scada.Core.Plc;
 using Scada.Core.Tags;
 
@@ -23,7 +22,36 @@ public static class DeviceValidator
                 errors.Add($"Mã PLC '{d.Id}' bị trùng");
             errors.AddRange(Validate(d).Select(e => $"[{(string.IsNullOrWhiteSpace(d.Name) ? d.Id : d.Name)}] {e}"));
         }
+
+        // Hai PLC đang bật không được trùng IP + Port (SCADA sẽ đọc nhầm cùng một PLC)
+        var endpoints = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in devices.Where(d => d.Enabled && !d.IsSimulator && IsValidIPv4(d.IpAddress)))
+        {
+            string key = $"{d.IpAddress.Trim()}:{d.Port}";
+            string name = string.IsNullOrWhiteSpace(d.Name) ? d.Id : d.Name;
+            if (endpoints.TryGetValue(key, out var other)) errors.Add($"[{name}] IP {key} trùng với {other}");
+            else endpoints[key] = name;
+        }
         return errors;
+    }
+
+    /// <summary>
+    /// IPv4 dạng đủ 4 số 0–255 cách nhau dấu chấm (192.168.3.11). Không nhận dạng rút gọn ("127.1"),
+    /// số có 0 đứng đầu ("192.168.03.1"), IPv6, 0.0.0.0 và 255.255.255.255.
+    /// </summary>
+    public static bool IsValidIPv4(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var parts = text.Trim().Split('.');
+        if (parts.Length != 4) return false;
+        foreach (var p in parts)
+        {
+            if (p.Length is 0 or > 3 || !p.All(char.IsAsciiDigit)) return false;
+            if (p.Length > 1 && p[0] == '0') return false;
+            if (int.Parse(p, System.Globalization.CultureInfo.InvariantCulture) > 255) return false;
+        }
+        var t = text.Trim();
+        return t != "0.0.0.0" && t != "255.255.255.255";
     }
 
     public static List<string> Validate(DeviceConfig d)
@@ -141,7 +169,7 @@ public static class DeviceValidator
         if (d.IsSimulator) return;
         if (!string.Equals(d.Type, DeviceConfig.TypeMitsubishiMc, StringComparison.OrdinalIgnoreCase))
             errors.Add($"Loại PLC '{d.Type}' chưa hỗ trợ");
-        if (!IPAddress.TryParse(d.IpAddress, out _)) errors.Add($"IP '{d.IpAddress}' không hợp lệ");
+        if (!IsValidIPv4(d.IpAddress)) errors.Add($"IP '{d.IpAddress}' không hợp lệ (cần dạng 192.168.3.11)");
         if (d.Port is < 1 or > 65535) errors.Add("Port phải từ 1 đến 65535");
         if (d.TimeoutMs is < 100 or > 60000) errors.Add("Timeout phải từ 100 đến 60000 ms");
     }

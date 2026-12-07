@@ -1,5 +1,17 @@
 # Nhật ký thay đổi
 
+## 0.5.2 - 2026-12-07
+**Rà soát cài đặt truyền thông và hiển thị IP.**
+- Kiểm tra IP chặt: phải đủ 4 số 0–255 (192.168.3.11). Trước đây "127.1", IPv6… vẫn lọt qua. Bỏ khoảng trắng thừa khi lưu.
+- Báo lỗi khi hai PLC đang bật trùng IP + Port.
+- Khung lỗi trang Cài đặt cập nhật đúng khi sửa ô bằng Tab / Enter / chuyển dòng (trước đây có lúc hiện lỗi cũ).
+- Chi tiết trạm: "Địa chỉ IP" hiện dạng 127.0.0.1:5511, luôn theo cấu hình đang chạy (đổi Cài đặt là thấy ngay);
+  trạm mô phỏng hiện "Mô phỏng / Simulator / 시뮬레이터".
+- Combo chọn trạm: chỉ trạm đang bật (giống Tổng quan); trạng thái chỉ "Đang kết nối" (xanh) / "Mất kết nối" (xám),
+  bỏ chữ "Đã tắt" và màu đỏ.
+- Mở SCADA lần 2: đưa cửa sổ đang chạy lên trước thay vì chỉ báo "đang chạy rồi".
+- 15 test mới (định dạng IP, trùng IP:Port) — tổng 84 test.
+
 ## 0.5.1 - 2026-12-07
 **G-code đúng định dạng G-code control (theo Programming Manual G-Code Control).**
 - File bắt đầu và kết thúc bằng dòng "%" (thiếu "%" cuối Motion CPU báo lỗi 1FC3H/0309H).

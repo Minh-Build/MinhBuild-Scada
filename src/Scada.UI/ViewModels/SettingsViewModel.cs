@@ -260,6 +260,9 @@ public sealed class SettingsViewModel : ObservableObject
         Errors = string.Join("\n", DeviceValidator.ValidateAll(Devices.ToList()));
     }
 
+    /// <summary>Chỉ kiểm tra lỗi lại (không đánh dấu có thay đổi).</summary>
+    public void Revalidate() => Errors = string.Join("\n", DeviceValidator.ValidateAll(Devices.ToList()));
+
     private void Reload()
     {
         var selectedId = Selected?.Id ?? _main.SelectedDevice?.Id;
@@ -378,6 +381,7 @@ public sealed class SettingsViewModel : ObservableObject
         if (!_main.Demand(Permissions.EditAddress, "lưu cài đặt")) return;
 
         var list = Devices.ToList();
+        foreach (var d in list) d.IpAddress = (d.IpAddress ?? "").Trim();   // bỏ khoảng trắng gõ thừa
         var errors = DeviceValidator.ValidateAll(list);
         if (string.IsNullOrWhiteSpace(Options.MachineName)) errors.Add("Tên máy không được trống");
         if (Options.AutoLogoutMinutes is < 0 or > 240) errors.Add("Tự đăng xuất: 0 đến 240 phút");

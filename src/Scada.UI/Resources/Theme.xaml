@@ -24,7 +24,8 @@
     <BooleanToVisibilityConverter x:Key="BoolToVis"/>
     <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis"/>
     <conv:BoolToBrushConverter x:Key="OnOffBrush"/>
-    <conv:BoolToBrushConverter x:Key="ConnBrush" OnBrush="OkBrush" OffBrush="ErrorBrush"/>
+    <!-- Kết nối: xanh = đang kết nối, xám = mất kết nối (theo bản duyệt thẻ trạm) -->
+    <conv:BoolToBrushConverter x:Key="ConnBrush" OnBrush="OkBrush" OffBrush="IdleBrush"/>
     <conv:BoolToBrushConverter x:Key="AlarmLampBrush" OnBrush="ErrorBrush" OffBrush="OkBrush"/>
     <conv:SeverityToBrushConverter x:Key="SeverityBrush"/>
     <conv:MachineStateToBrushConverter x:Key="StateBrush"/>

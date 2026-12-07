@@ -42,6 +42,7 @@
     <sys:String x:Key="Conn.Off">통신 끊김</sys:String>
     <sys:String x:Key="Det.Station">스테이션</sys:String>
     <sys:String x:Key="Det.Model">모델</sys:String>
+    <sys:String x:Key="Det.Sim">시뮬레이터</sys:String>
     <sys:String x:Key="Det.Ip">IP 주소</sys:String>
     <sys:String x:Key="Det.Conn">연결 상태</sys:String>
     <sys:String x:Key="Det.Path">절단 경로</sys:String>

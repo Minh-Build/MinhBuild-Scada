@@ -42,7 +42,8 @@
     <sys:String x:Key="Conn.Off">Mất kết nối</sys:String>
     <sys:String x:Key="Det.Station">Trạm</sys:String>
     <sys:String x:Key="Det.Model">Model</sys:String>
-    <sys:String x:Key="Det.Ip">IP address</sys:String>
+    <sys:String x:Key="Det.Sim">Mô phỏng</sys:String>
+    <sys:String x:Key="Det.Ip">Địa chỉ IP</sys:String>
     <sys:String x:Key="Det.Conn">Kết nối</sys:String>
     <sys:String x:Key="Det.Path">Mô phỏng đường cắt</sys:String>
     <sys:String x:Key="Det.PathHint">Tọa độ PLC gửi sang</sys:String>

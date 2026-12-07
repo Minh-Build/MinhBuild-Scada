@@ -123,9 +123,8 @@ public sealed class DeviceItemViewModel : ObservableObject
     public void RefreshStatus()
     {
         IsConnected = Service.IsAlive;
-        StatusText = !Enabled ? "Đã tắt"
-            : IsConnected ? Services.Loc.T("Conn.On")
-            : Services.Loc.T("Conn.Off");
+        // Theo bản duyệt: chỉ hiển thị "Đang kết nối" hoặc "Mất kết nối"
+        StatusText = Services.Loc.T(IsConnected ? "Conn.On" : "Conn.Off");
     }
 
     /// <summary>Cập nhật toàn bộ giá trị (cho PLC đang xem).</summary>

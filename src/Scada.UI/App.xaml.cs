@@ -31,7 +31,9 @@ public partial class App : Application
         _singleInstance = new Mutex(true, "MinhBuild.Scada.SingleInstance", out _ownsMutex);
         if (!_ownsMutex)
         {
-            MessageBox.Show("Phần mềm SCADA đang chạy rồi.", "MinhBuild SCADA", MessageBoxButton.OK, MessageBoxImage.Information);
+            // Đang chạy rồi: đưa cửa sổ đang mở lên trước thay vì chỉ báo
+            if (!ActivateRunningInstance())
+                MessageBox.Show("Phần mềm SCADA đang chạy rồi.", "MinhBuild SCADA", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }
@@ -66,6 +68,47 @@ public partial class App : Application
             MessageBox.Show($"Không khởi động được phần mềm:\n{ex.Message}", "Lỗi khởi động", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(-1);
         }
+    }
+
+    /// <summary>Tìm cửa sổ chính của phiên SCADA đang chạy, khôi phục nếu thu nhỏ và đưa lên trước.</summary>
+    private static bool ActivateRunningInstance()
+    {
+        try
+        {
+            using var me = System.Diagnostics.Process.GetCurrentProcess();
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName(me.ProcessName))
+            {
+                using (p)
+                {
+                    if (p.Id == me.Id || p.MainWindowHandle == IntPtr.Zero) continue;
+                    if (NativeMethods.IsIconic(p.MainWindowHandle)) NativeMethods.ShowWindow(p.MainWindowHandle, NativeMethods.SwRestore);
+                    NativeMethods.SetForegroundWindow(p.MainWindowHandle);
+                    return true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Không đưa được cửa sổ SCADA đang chạy lên trước");
+        }
+        return false;
+    }
+
+    private static class NativeMethods
+    {
+        public const int SwRestore = 9;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        public static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        public static extern bool IsIconic(IntPtr hWnd);
     }
 
     protected override void OnExit(ExitEventArgs e)

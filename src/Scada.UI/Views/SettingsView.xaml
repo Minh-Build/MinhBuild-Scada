@@ -69,9 +69,10 @@
                                    Text="PLC mới sao chép dải, tag và alarm của PLC đang chọn: máy giống nhau chỉ cần đổi IP."/>
                     </StackPanel>
                     <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap"
-                               Text="Loại: Simulator = PLC mô phỏng (không cần PLC thật) · MitsubishiMC = MC Protocol 3E binary qua TCP (GX Works: mở port SLMP, Binary, Enable All (SLMP)). GX Simulator3: IP 127.0.0.1, port 5511."/>
+                               Text="Loại: Simulator = PLC mô phỏng (không cần PLC thật) · MitsubishiMC = MC Protocol 3E binary qua TCP (GX Works: mở port SLMP, Binary, Enable All (SLMP)). GX Simulator3: IP 127.0.0.1, port 5511. IP nhập đủ 4 số (192.168.3.11); hai PLC đang bật không được trùng IP + Port."/>
                     <DataGrid x:Name="DeviceGrid" ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}"
-                              IsReadOnly="{Binding IsReadOnly}" CellEditEnding="OnCellEditEnding" RowHeight="36">
+                              IsReadOnly="{Binding IsReadOnly}" CellEditEnding="OnCellEditEnding" RowEditEnding="OnRowEditEnding"
+                              CurrentCellChanged="OnCurrentCellChanged" RowHeight="36">
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="Bật" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="50"/>
                             <DataGridTextColumn Header="Mã" Binding="{Binding Id}" Width="90" EditingElementStyle="{StaticResource EditCell}"/>
