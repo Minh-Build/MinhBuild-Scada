@@ -68,4 +68,22 @@
     <sys:String x:Key="Wr.Confirm">쓰기 확인: {2}의 {0} = {1}</sys:String>
     <sys:String x:Key="Wr.Invalid">값이 올바르지 않습니다 (형식: {0})</sys:String>
     <sys:String x:Key="Wr.Error">쓰기 실패: {0}</sys:String>
+
+    <!-- Bản vẽ DXF / mô phỏng Motion -->
+    <sys:String x:Key="Job.Open">DXF 열기</sys:String>
+    <sys:String x:Key="Job.Export">G-code 내보내기</sys:String>
+    <sys:String x:Key="Job.Run">▶ 시뮬레이션</sys:String>
+    <sys:String x:Key="Job.Pause">❚❚ 일시정지</sys:String>
+    <sys:String x:Key="Job.Stop">■ 정지</sys:String>
+    <sys:String x:Key="Job.Speed">속도</sys:String>
+    <sys:String x:Key="Job.Idle">DXF 도면 없음 — DXF 열기를 누르세요 (samples 폴더에 샘플 있음)</sys:String>
+    <sys:String x:Key="Job.Ready">준비 완료 — 시뮬레이션을 누르세요</sys:String>
+    <sys:String x:Key="Job.Paused">일시정지</sys:String>
+    <sys:String x:Key="Job.Done">프로그램 완료</sys:String>
+    <sys:String x:Key="Job.Running">실행 중  N{0}   F{1} mm/min   레이저 {2}</sys:String>
+    <sys:String x:Key="Job.Info">윤곽 {0}개 · 구간 {1}개 · 길이 {2} mm · 크기 {3} × {4} mm · 예상 {5}</sys:String>
+    <sys:String x:Key="Job.TooBig">부품이 작업 영역보다 큽니다</sys:String>
+    <sys:String x:Key="Job.Empty">절단 경로가 없습니다 (LINE/ARC/CIRCLE/LWPOLYLINE)</sys:String>
+    <sys:String x:Key="Job.LoadFail">DXF 파일을 읽을 수 없습니다: {0}</sys:String>
+    <sys:String x:Key="Job.Saved">{0} 저장됨</sys:String>
 </ResourceDictionary>

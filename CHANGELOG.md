@@ -1,5 +1,23 @@
 # Nhật ký thay đổi
 
+## 0.5.0 - 2026-12-07
+**Bản vẽ DXF trên trang Chi tiết trạm + xuất G-code + mô phỏng Motion CPU (không cần PLC thật).**
+- Mở DXF (ASCII): LINE, ARC, CIRCLE, LWPOLYLINE (có bulge), POLYLINE; đổi inch/cm/m sang mm theo $INSUNITS.
+  TEXT/DIMENSION/HATCH bỏ qua; SPLINE, khối INSERT chưa hỗ trợ (có cảnh báo).
+- Vẽ đúng hình bản vẽ như CAD: nét liền, cung tròn thật (không chia đoạn), gốc máy ở góc dưới-trái, Y hướng lên.
+  Thay cho vết nét đứt cũ. Chấm xanh = điểm xuyên (bắt đầu mỗi đường cắt).
+- Ghép đoạn rời thành đường cắt liền (dung sai 0.01 mm), xét lồng nhau: cắt lỗ trước, viền ngoài sau, đường gần nhất trước.
+  Chi tiết được đặt cách gốc máy 10 mm.
+- Gán tốc độ: tốc độ cơ bản (3000 mm/min) → layer tên "F2500..." ghi đè → lỗ nhỏ (< 10 mm) giảm 50 %
+  → mỗi cung giới hạn theo gia tốc hướng tâm v = √(a·r) (a = 2000 mm/s²).
+- Xuất G-code (*.gcd, ASCII, CRLF) cho G-code control của Motion CPU: G90 G17 G61.1, G00/G01/G02/G03 + I J,
+  F theo từng đoạn, M101/M102 bật/tắt laser, tọa độ 0.0001 mm, vòng tròn đủ chia 2 nửa.
+- Mô phỏng Motion CPU: chạy chính file G-code đã xuất theo tốc độ F, vẽ phần đã cắt màu cam, đầu cắt, dòng N, F, laser,
+  thanh tiến độ, tốc độ mô phỏng ×1/×2/×5/×10, Tạm dừng/Dừng.
+- Thông tin: số đường cắt, số đoạn, chiều dài cắt, khổ chi tiết, thời gian ước tính; cảnh báo đường hở, chi tiết quá khổ.
+- File mẫu samples/Mau_Tam_Lien_Ket.dxf (tấm 300 × 200, góc R10, 4 lỗ Ø8, lỗ Ø60, rãnh, lỗ chữ D) + G-code mẫu.
+- Kiểm thử: 7 test mới (bulge, ghép đường, thứ tự cắt, tốc độ, G-code khứ hồi, mô phỏng).
+
 ## 0.4.0 - 2026-12-07
 **Trang Chi tiết trạm mới + khu INTERFACE + đa ngôn ngữ.**
 - Bỏ trang "Giám sát PLC"; bảng địa chỉ chuyển vào khu INTERFACE của trang Chi tiết trạm.

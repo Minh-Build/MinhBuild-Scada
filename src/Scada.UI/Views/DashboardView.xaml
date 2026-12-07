@@ -187,7 +187,7 @@
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" LastChildFill="False">
                             <TextBlock Text="{DynamicResource Det.Path}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
-                            <TextBlock Text="{DynamicResource Det.PathHint}" Style="{StaticResource Label}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding Job.FileName}" Style="{StaticResource Label}" FontFamily="Consolas" Margin="12,0,0,0" VerticalAlignment="Center"/>
                             <Button DockPanel.Dock="Right" Content="{DynamicResource Det.ClearPath}" Command="{Binding ClearPathCommand}"
                                     MinHeight="28" Padding="10,2" FontSize="12"/>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center">
@@ -197,14 +197,48 @@
                                 <TextBlock Text="{DynamicResource Det.Head}" Style="{StaticResource Label}" Margin="6,0,0,0"/>
                             </StackPanel>
                         </DockPanel>
+                        <!-- Thanh lệnh bản vẽ DXF / mô phỏng Motion -->
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" LastChildFill="True">
+                            <Button Content="{DynamicResource Job.Open}" Command="{Binding Job.OpenCommand}" MinHeight="30" Padding="12,2" FontSize="12" Margin="0,0,6,0"/>
+                            <Button Content="{DynamicResource Job.Export}" Command="{Binding Job.ExportCommand}" MinHeight="30" Padding="12,2" FontSize="12" Margin="0,0,12,0"/>
+                            <Button Command="{Binding Job.RunCommand}" MinHeight="30" MinWidth="92" Padding="12,2" FontSize="12" FontWeight="Bold" Margin="0,0,6,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource AccentButton}">
+                                        <Setter Property="Content" Value="{DynamicResource Job.Run}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Job.IsRunning}" Value="True">
+                                                <Setter Property="Content" Value="{DynamicResource Job.Pause}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="{DynamicResource Job.Stop}" Command="{Binding Job.StopCommand}" MinHeight="30" Padding="12,2" FontSize="12" Margin="0,0,12,0"/>
+                            <TextBlock Text="{DynamicResource Job.Speed}" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <ComboBox ItemsSource="{Binding Job.SpeedFactors}" SelectedItem="{Binding Job.SpeedFactor}" Width="70" Height="30"
+                                      ItemStringFormat="×{0}" VerticalContentAlignment="Center"/>
+                            <ProgressBar Value="{Binding Job.Progress, Mode=OneWay}" Maximum="100" Height="8" Margin="14,0,0,0" VerticalAlignment="Center"
+                                         Foreground="{StaticResource CutBrush}" Background="#20252B" BorderThickness="0"/>
+                        </DockPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <TextBlock Text="{Binding Job.Status}" FontFamily="Consolas" FontSize="12" Foreground="#C9D1D9" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Job.Info}" Style="{StaticResource Label}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Job.Warning}" FontSize="12" Foreground="#FBBF24" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
                         <Border Background="#14181D" CornerRadius="6" ClipToBounds="True">
                             <Grid>
                                 <Viewbox Stretch="Uniform" Margin="10"
                                          Visibility="{Binding HasPath, Converter={StaticResource BoolToVis}}">
                                     <Canvas Width="{Binding AreaWidth}" Height="{Binding AreaHeight}" Background="{StaticResource GridBrush}">
                                         <Rectangle Width="{Binding AreaWidth}" Height="{Binding AreaHeight}" Stroke="{StaticResource LineBrush}" StrokeThickness="1"/>
+                                        <!-- Bản vẽ DXF: nét liền, cung thật, như CAD -->
+                                        <Path Data="{Binding Job.Outline}" Stroke="#D7DEE6" StrokeThickness="0.9" StrokeLineJoin="Round"/>
+                                        <Path Data="{Binding Job.Cut}" Stroke="{StaticResource CutBrush}" StrokeThickness="2.2"
+                                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        <Path Data="{Binding Job.Pierces}" Fill="#4ADE80"/>
+                                        <!-- Vết từ tọa độ PLC (khi chưa mở bản vẽ) -->
                                         <Polyline Points="{Binding TrailPoints}" Stroke="{StaticResource CutBrush}" StrokeThickness="3"
-                                                  StrokeLineJoin="Round"/>
+                                                  StrokeLineJoin="Round" Visibility="{Binding Job.IsLoaded, Converter={StaticResource InvBoolToVis}}"/>
                                         <Canvas>
                                             <Canvas.RenderTransform>
                                                 <TranslateTransform X="{Binding HeadX}" Y="{Binding HeadY}"/>

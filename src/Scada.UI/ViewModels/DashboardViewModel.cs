@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Scada.Core.Cad;
 
 namespace Scada.UI.ViewModels;
 
@@ -37,6 +38,24 @@ public sealed class DashboardViewModel : ObservableObject
         Interface = new InterfaceViewModel(main);
         PressCommand = new AsyncRelayCommand<TagItemViewModel>(t => t is null || Device is null ? Task.CompletedTask : _main.PressAsync(Device, t));
         ClearPathCommand = new RelayCommand(() => { _trail.Clear(); TrailPoints = []; });
+        Job = new CutJobViewModel(() => AreaHeight, SetSimHead);
+    }
+
+    /// <summary>Bản vẽ DXF + mô phỏng Motion CPU.</summary>
+    public CutJobViewModel Job { get; }
+
+    /// <summary>Mô phỏng đặt vị trí đầu cắt (null = trả lại cho tọa độ PLC).</summary>
+    private void SetSimHead(Pt? p)
+    {
+        if (p is { } v) SetHead(v.X, v.Y);
+    }
+
+    /// <summary>Tọa độ máy (Y lên) → màn hình (Y xuống).</summary>
+    private void SetHead(double x, double y)
+    {
+        HeadX = x;
+        HeadY = AreaHeight - y;
+        PosText = $"X {x.ToString("0.00", CultureInfo.InvariantCulture)}   Y {y.ToString("0.00", CultureInfo.InvariantCulture)}   mm";
     }
 
     public InterfaceViewModel Interface { get; }
@@ -89,6 +108,7 @@ public sealed class DashboardViewModel : ObservableObject
         AreaWidth = cfg.Card.AreaWidthMm > 0 ? cfg.Card.AreaWidthMm : 600;
         AreaHeight = cfg.Card.AreaHeightMm > 0 ? cfg.Card.AreaHeightMm : 400;
         HasPath = d.Find(card.PosXTag) is not null && d.Find(card.PosYTag) is not null;
+        Job.MaxWidth = AreaWidth;
     }
 
     /// <summary>Gọi mỗi 250 ms.</summary>
@@ -103,9 +123,9 @@ public sealed class DashboardViewModel : ObservableObject
         Model = d.Find(svc.Config.Card.ModelTag) is { } m && (m.IsGood || m.Timestamp != default) ? m.Text : "—";
 
         // Vết đầu cắt: luôn thu thập (kể cả khi đang ở trang khác) để không mất đường
-        if (HasPath && IsAlive && d.Find(svc.Config.Card.PosXTag) is { IsGood: true } x && d.Find(svc.Config.Card.PosYTag) is { IsGood: true } y)
+        if (!Job.IsActive && HasPath && IsAlive && d.Find(svc.Config.Card.PosXTag) is { IsGood: true } x && d.Find(svc.Config.Card.PosYTag) is { IsGood: true } y)
         {
-            var p = new Point(x.Value, y.Value);
+            var p = new Point(x.Value, AreaHeight - y.Value);
             if (_trail.Count == 0 || (p - _trail[^1]).Length > 0.05)
             {
                 // Nhảy xa (sang chi tiết mới): xóa vết cũ
@@ -119,9 +139,7 @@ public sealed class DashboardViewModel : ObservableObject
                     TrailPoints = pc;
                 }
             }
-            HeadX = p.X;
-            HeadY = p.Y;
-            PosText = $"X {p.X.ToString("0.00", CultureInfo.InvariantCulture)}   Y {p.Y.ToString("0.00", CultureInfo.InvariantCulture)}   mm";
+            SetHead(x.Value, y.Value);
         }
 
         if (visible) Interface.Refresh();

@@ -68,4 +68,22 @@
     <sys:String x:Key="Wr.Confirm">Ghi {0} = {1} vào {2}?</sys:String>
     <sys:String x:Key="Wr.Invalid">Giá trị không hợp lệ cho kiểu {0}</sys:String>
     <sys:String x:Key="Wr.Error">Không ghi được: {0}</sys:String>
+
+    <!-- Bản vẽ DXF / mô phỏng Motion -->
+    <sys:String x:Key="Job.Open">Mở DXF</sys:String>
+    <sys:String x:Key="Job.Export">Xuất G-code</sys:String>
+    <sys:String x:Key="Job.Run">▶ Chạy mô phỏng</sys:String>
+    <sys:String x:Key="Job.Pause">❚❚ Tạm dừng</sys:String>
+    <sys:String x:Key="Job.Stop">■ Dừng</sys:String>
+    <sys:String x:Key="Job.Speed">Tốc độ</sys:String>
+    <sys:String x:Key="Job.Idle">Chưa mở bản vẽ DXF — bấm Mở DXF (có file mẫu trong thư mục samples)</sys:String>
+    <sys:String x:Key="Job.Ready">Sẵn sàng — bấm Chạy mô phỏng</sys:String>
+    <sys:String x:Key="Job.Paused">Tạm dừng</sys:String>
+    <sys:String x:Key="Job.Done">Hoàn thành chương trình</sys:String>
+    <sys:String x:Key="Job.Running">Đang chạy  dòng N{0}   F{1} mm/min   Laser {2}</sys:String>
+    <sys:String x:Key="Job.Info">{0} đường cắt · {1} đoạn · dài {2} mm · khổ {3} × {4} mm · ước tính {5}</sys:String>
+    <sys:String x:Key="Job.TooBig">Chi tiết lớn hơn vùng làm việc</sys:String>
+    <sys:String x:Key="Job.Empty">Bản vẽ không có đường cắt (LINE/ARC/CIRCLE/LWPOLYLINE)</sys:String>
+    <sys:String x:Key="Job.LoadFail">Không đọc được file DXF: {0}</sys:String>
+    <sys:String x:Key="Job.Saved">Đã lưu {0}</sys:String>
 </ResourceDictionary>

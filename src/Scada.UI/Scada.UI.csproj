@@ -21,5 +21,7 @@
   <ItemGroup>
     <!-- Copy thư mục config/ ở gốc dự án vào cạnh file exe -->
     <None Include="..\..\config\**\*" LinkBase="config" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Bản vẽ DXF mẫu -->
+    <None Include="..\..\samples\**\*" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

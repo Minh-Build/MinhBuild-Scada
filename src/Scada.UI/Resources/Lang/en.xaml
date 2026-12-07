@@ -68,4 +68,22 @@
     <sys:String x:Key="Wr.Confirm">Write {0} = {1} to {2}?</sys:String>
     <sys:String x:Key="Wr.Invalid">Invalid value for {0}</sys:String>
     <sys:String x:Key="Wr.Error">Write failed: {0}</sys:String>
+
+    <!-- Bản vẽ DXF / mô phỏng Motion -->
+    <sys:String x:Key="Job.Open">Open DXF</sys:String>
+    <sys:String x:Key="Job.Export">Export G-code</sys:String>
+    <sys:String x:Key="Job.Run">▶ Run simulation</sys:String>
+    <sys:String x:Key="Job.Pause">❚❚ Pause</sys:String>
+    <sys:String x:Key="Job.Stop">■ Stop</sys:String>
+    <sys:String x:Key="Job.Speed">Speed</sys:String>
+    <sys:String x:Key="Job.Idle">No DXF loaded — click Open DXF (sample files in the samples folder)</sys:String>
+    <sys:String x:Key="Job.Ready">Ready — click Run simulation</sys:String>
+    <sys:String x:Key="Job.Paused">Paused</sys:String>
+    <sys:String x:Key="Job.Done">Program finished</sys:String>
+    <sys:String x:Key="Job.Running">Running  line N{0}   F{1} mm/min   Laser {2}</sys:String>
+    <sys:String x:Key="Job.Info">{0} contours · {1} segments · length {2} mm · size {3} × {4} mm · est. {5}</sys:String>
+    <sys:String x:Key="Job.TooBig">Part is larger than the work area</sys:String>
+    <sys:String x:Key="Job.Empty">Drawing has no cut paths (LINE/ARC/CIRCLE/LWPOLYLINE)</sys:String>
+    <sys:String x:Key="Job.LoadFail">Cannot read DXF file: {0}</sys:String>
+    <sys:String x:Key="Job.Saved">Saved {0}</sys:String>
 </ResourceDictionary>

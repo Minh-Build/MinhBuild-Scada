@@ -91,6 +91,11 @@ tools/             build.bat, run.bat, publish.bat, git_commit.bat
   Mỗi địa chỉ một dòng (không gộp tag 2 word), cột cố định, DEC / HEX / STRING. Ghi trực tiếp: chỉ dải PC, quyền Kỹ thuật.
 - Khu giữa là khung mẫu: mô phỏng đường cắt (PosX/PosY), thông số (tag ShowOnDashboard), sản lượng, nút (Ghi Bit ShowOnDashboard).
 
+## Bản vẽ DXF & Motion (từ v0.5)
+- Lõi ở `Scada.Core/Cad`: `DxfReader` → `CutPlan.Build` (ghép, lồng nhau, thứ tự) → `CutTechnology.SpeedFor` → `CutPlan.ToGCode` → `MotionSimulator`.
+- Tọa độ máy Y hướng lên; khi vẽ WPF lật Y (y_màn_hình = AreaHeight − y). Cung CCW của CAD vẫn dùng `SweepDirection.Counterclockwise` sau khi lật (đã kiểm chứng).
+- G-code theo G-code control Motion CPU: file O***.gcd, đơn vị nhỏ nhất 0.0001 mm. Nạp vào Motion thật (FTP + Program load request) làm ở bản sau, cần xác nhận license G-code và phiên bản Motion OS.
+
 ## Đa ngôn ngữ (từ v0.4)
 - Chuỗi trong `Scada.UI/Resources/Lang/{vi,en,ko}.xaml`. XAML: `{DynamicResource Khóa}`, code: `Loc.T("Khóa")`.
 - Thêm chuỗi mới: thêm đủ 3 file. Chuỗi không bắt đầu bằng dấu `{`.
