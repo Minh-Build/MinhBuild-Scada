@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 0.5.1 - 2026-12-07
+**G-code đúng định dạng G-code control (theo Programming Manual G-Code Control).**
+- File bắt đầu và kết thúc bằng dòng "%" (thiếu "%" cuối Motion CPU báo lỗi 1FC3H/0309H).
+- Dòng chú thích sau "%" là chú thích chương trình (Md.3070): ASCII chữ hoa, tối đa 15 ký tự, lấy từ tên file DXF.
+- Chú thích trong chương trình viết hoa; bỏ "-0.0".
+- Lưu ý PLC: M101/M102 là M-code thường — PLC phải đọc M-code data (D54554), bật/tắt laser rồi trả FIN1 (D54227.0).
+
 ## 0.5.0 - 2026-12-07
 **Bản vẽ DXF trên trang Chi tiết trạm + xuất G-code + mô phỏng Motion CPU (không cần PLC thật).**
 - Mở DXF (ASCII): LINE, ARC, CIRCLE, LWPOLYLINE (có bulge), POLYLINE; đổi inch/cm/m sang mm theo $INSUNITS.

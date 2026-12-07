@@ -100,7 +100,14 @@ public class CadTests
         var code = plan.ToGCode(tech, "test");
         Assert.Contains("G61.1", code);
         Assert.Contains("G03", code);
-        Assert.EndsWith("M30" + Environment.NewLine, code);
+        var lines = code.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal("%", lines[0]);
+        Assert.Equal("(TEST)", lines[1]);
+        Assert.Equal("M30", lines[^2]);
+        Assert.Equal("%", lines[^1]);
+        Assert.All(lines, l => Assert.True(l == "%" || l[0] is '(' || char.IsUpper(l[0]), l));
+        Assert.Equal("MAU_TAM_LIEN_KE", CutPlan.ProgramComment("Mẫu tấm liên kết.dxf"));
+        Assert.Equal("DO_DA_1", CutPlan.ProgramComment("Đồ đá (1).dxf").Replace("__", "_"));
 
         var moves = MotionSimulator.Parse(code);
         double cut = moves.Where(m => m.LaserOn).Sum(m => m.Path.Length);

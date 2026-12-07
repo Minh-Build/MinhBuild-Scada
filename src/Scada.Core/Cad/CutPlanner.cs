@@ -194,14 +194,17 @@ public sealed class CutPlan
             if (v == 0) v = 0;   // bỏ dấu của -0
             return v.ToString("0.0###", CultureInfo.InvariantCulture);
         }
-        sb.AppendLine($"({title.Replace('(', '[').Replace(')', ']')})");
-        sb.AppendLine($"(Duong cat {Contours.Count}, doan {SegmentCount}, chieu dai {N(Math.Round(CutLength, 1))} mm)");
+        // Định dạng theo G-code control Motion CPU: dòng đầu và dòng cuối là "%",
+        // dòng chú thích ngay sau "%" là chú thích chương trình (Md.3070, 15 ký tự, chữ hoa ASCII)
+        sb.AppendLine("%");
+        sb.AppendLine($"({ProgramComment(title)})");
+        sb.AppendLine($"(DUONG CAT {Contours.Count} DOAN {SegmentCount} DAI {N(Math.Round(CutLength, 1))} MM)");
         sb.AppendLine("G90 G17 G61.1");
         int no = 0;
         foreach (var c in Contours)
         {
             no++;
-            sb.AppendLine($"(#{no} {(c.IsHole ? "lo" : "vien")}{(c.IsClosed ? "" : " ho")})");
+            sb.AppendLine($"(#{no} {(c.IsHole ? "LO" : "VIEN")}{(c.IsClosed ? "" : " HO")})");
             sb.AppendLine($"G00 X{N(c.Start.X)} Y{N(c.Start.Y)}");
             sb.AppendLine(tech.LaserOnCode);
             double lastF = -1;
@@ -229,7 +232,24 @@ public sealed class CutPlan
             sb.AppendLine(tech.LaserOffCode);
         }
         sb.AppendLine("M30");
+        sb.AppendLine("%");
         return sb.ToString();
+    }
+
+    /// <summary>Chú thích chương trình: ASCII chữ hoa, bỏ dấu ngoặc và đuôi file, tối đa 15 ký tự.</summary>
+    public static string ProgramComment(string title)
+    {
+        var name = Path.GetFileNameWithoutExtension(title).Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder();
+        foreach (char c in name)
+        {
+            if (char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            char u = c is 'đ' or 'Đ' ? 'D' : char.ToUpperInvariant(c);
+            if (u is >= 'A' and <= 'Z' or >= '0' and <= '9') sb.Append(u);
+            else if (u is ' ' or '_' or '-' or '.') sb.Append('_');
+            if (sb.Length == 15) break;
+        }
+        return sb.Length > 0 ? sb.ToString() : "SCADA";
     }
 
     /// <summary>Thời gian cắt ước tính (s), chưa tính tăng/giảm tốc.</summary>
