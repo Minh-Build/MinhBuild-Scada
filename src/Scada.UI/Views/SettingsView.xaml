@@ -21,156 +21,437 @@
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Padding" Value="4,2"/>
         </Style>
+        <SolidColorBrush x:Key="SectionBrush" Color="#7DB3FF"/>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource SectionBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style x:Key="Lbl" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+        <!-- Ô số IP: viền đỏ khi Tag = True (ô sai) -->
+        <Style x:Key="Octet" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="56"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="MaxLength" Value="3"/>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}"/>
+                    <Setter Property="Foreground" Value="#F87171"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Cell" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="MinHeight" Value="28"/>
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+        </Style>
+        <!-- Công tắc "Sử dụng trạm" -->
+        <Style x:Key="Switch" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Track" Width="46" Height="24" CornerRadius="12" Background="#3A414B">
+                            <Ellipse x:Name="Knob" Width="18" Height="18" Fill="White" HorizontalAlignment="Left" Margin="3,0"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource OkBrush}"/>
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Track" Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Tiêu đề + Lưu -->
         <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" VerticalAlignment="Center" Style="{StaticResource Lbl}"/>
             <TextBlock Text="Cài đặt" Style="{StaticResource PageTitle}"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                <TextBlock Text="{Binding Status}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                <TextBlock Text="● Có thay đổi chưa lưu" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Center" Margin="0,0,14,0"
-                           Visibility="{Binding Dirty, Converter={StaticResource BoolToVis}}"/>
-                <Button Content="Hủy thay đổi" Command="{Binding RevertCommand}" Margin="0,0,8,0"/>
-                <Button Content="Lưu và áp dụng" Style="{StaticResource AccentButton}" Command="{Binding SaveCommand}" MinWidth="150"/>
-            </StackPanel>
         </DockPanel>
 
-        <Border Grid.Row="1" Style="{StaticResource InfoBox}" Margin="0,0,0,8"
+        <!-- Chưa đủ quyền: banner + nút đăng nhập ngay tại trang -->
+        <Border Grid.Row="1" Margin="0,0,0,10" Padding="14,8" CornerRadius="8" Background="#1F2D44" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
                 Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="Chế độ xem: cần đăng nhập quyền Kỹ thuật trở lên để thay đổi cài đặt."/>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Đăng nhập Kỹ thuật" Style="{StaticResource AccentButton}" Command="{Binding LoginCommand}" MinHeight="32"/>
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
+                    <Run Text="🔒 Chế độ xem." FontWeight="Bold"/>
+                    <Run Text="Cần quyền Kỹ thuật trở lên để sửa. Vẫn được bấm Kiểm tra kết nối (chỉ đọc PLC)."/>
+                </TextBlock>
+            </DockPanel>
         </Border>
 
-        <Border Grid.Row="2" Style="{StaticResource ErrorBox}" Margin="0,0,0,8" MaxHeight="120"
-                Visibility="{Binding HasErrors, Converter={StaticResource BoolToVis}}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                    <TextBlock Text="⚠ Cấu hình có lỗi – sửa trước khi lưu:" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                    <TextBlock Text="{Binding Errors}" TextWrapping="Wrap"/>
-                </StackPanel>
-            </ScrollViewer>
-        </Border>
-
-        <TabControl Grid.Row="3">
-            <!-- ===== TRUYỀN THÔNG ===== -->
+        <TabControl Grid.Row="2">
+            <!-- ===== TRUYỀN THÔNG (bản duyệt v0.6) ===== -->
             <TabItem Header="Truyền thông">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                        <Button Content="+ Thêm PLC" Command="{Binding AddDeviceCommand}" Margin="0,0,8,0"/>
-                        <Button Content="Xóa PLC đang chọn" Command="{Binding RemoveDeviceCommand}"/>
-                        <TextBlock Style="{StaticResource Hint}"
-                                   Text="PLC mới sao chép dải, tag và alarm của PLC đang chọn: máy giống nhau chỉ cần đổi IP."/>
-                    </StackPanel>
-                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap"
-                               Text="Loại: Simulator = PLC mô phỏng (không cần PLC thật) · MitsubishiMC = MC Protocol 3E binary qua TCP (GX Works: mở port SLMP, Binary, Enable All (SLMP)). GX Simulator3: IP 127.0.0.1, port 5511. IP nhập đủ 4 số (192.168.3.11); hai PLC đang bật không được trùng IP + Port."/>
-                    <DataGrid x:Name="DeviceGrid" ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}"
-                              IsReadOnly="{Binding IsReadOnly}" CellEditEnding="OnCellEditEnding" RowEditEnding="OnRowEditEnding"
-                              CurrentCellChanged="OnCurrentCellChanged" RowHeight="36">
-                        <DataGrid.Columns>
-                            <DataGridCheckBoxColumn Header="Bật" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="50"/>
-                            <DataGridTextColumn Header="Mã" Binding="{Binding Id}" Width="90" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTextColumn Header="Tên PLC" Binding="{Binding Name}" Width="160" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTextColumn Header="Công đoạn" Binding="{Binding Process}" Width="*" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTemplateColumn Header="Loại" Width="170">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Type}" VerticalAlignment="Center"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                                <DataGridTemplateColumn.CellEditingTemplate>
-                                    <DataTemplate>
-                                        <ComboBox MinHeight="0" SelectedItem="{Binding Type, UpdateSourceTrigger=PropertyChanged}"
-                                                  ItemsSource="{Binding DataContext.PlcTypes, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellEditingTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="IP" Binding="{Binding IpAddress}" Width="150" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTextColumn Header="Port" Binding="{Binding Port}" Width="80" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTextColumn Header="Timeout (ms)" Binding="{Binding TimeoutMs}" Width="110" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTextColumn Header="Kết nối lại (ms)" Binding="{Binding ReconnectDelayMs}" Width="130" EditingElementStyle="{StaticResource EditCell}"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
-            </TabItem>
-
-            <!-- ===== VÙNG DỮ LIỆU ===== -->
-            <TabItem Header="Vùng dữ liệu">
                 <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="PLC:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <ComboBox Width="220" ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}" DisplayMemberPath="Name"/>
-                        <TextBlock Style="{StaticResource Hint}"
-                                   Text="Chỉ cần đổi ĐỊA CHỈ ĐẦU dải, mọi tag trong dải tự đổi theo. B và W đánh số HEX (B100 = bit thứ 256)."/>
-                    </StackPanel>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="330"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding RangeRows}" IsReadOnly="{Binding IsReadOnly}" RowHeight="36"
-                              MaxHeight="260">
-                        <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsChanged}" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource WarnRowBrush}"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </DataGrid.RowStyle>
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Dải" Binding="{Binding Name, Mode=OneWay}" Width="110" IsReadOnly="True" FontWeight="SemiBold"/>
-                            <DataGridTextColumn Header="Hướng" Binding="{Binding Direction, Mode=OneWay}" Width="90" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Vùng" Binding="{Binding AllowedText, Mode=OneWay}" Width="70" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Địa chỉ đầu" Binding="{Binding Start}" Width="120" FontWeight="Bold" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTextColumn Header="Độ dài" Binding="{Binding Length}" Width="80" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTextColumn Header="Đơn vị" Binding="{Binding Unit, Mode=OneWay}" Width="70" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Địa chỉ cuối" Binding="{Binding End, Mode=OneWay}" Width="120" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Chu kỳ đọc (ms)" Binding="{Binding IntervalMs}" Width="130" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTextColumn Header="Đang chạy" Binding="{Binding CurrentStart, Mode=OneWay}" Width="*" IsReadOnly="True"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                    <!-- Danh sách trạm -->
+                    <Border Style="{StaticResource Panel}" Margin="0,0,14,0">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="14,12">
+                                <TextBlock Text="{Binding StationCountText}" DockPanel.Dock="Right" Style="{StaticResource Lbl}" FontSize="12"/>
+                                <TextBlock Text="Trạm / PLC" FontWeight="Bold"/>
+                            </DockPanel>
+                            <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource LineBrush}"/>
+                            <UniformGrid DockPanel.Dock="Bottom" Columns="3" Margin="8">
+                                <Button Content="+ Thêm trạm" Padding="4,0" FontSize="13" Command="{Binding AddDeviceCommand}" Margin="2" MinHeight="34"/>
+                                <Button Content="Sao chép" Padding="4,0" FontSize="13" Command="{Binding CopyDeviceCommand}" Margin="2" MinHeight="34"/>
+                                <Button Content="Xóa" Padding="4,0" FontSize="13" Command="{Binding RemoveDeviceCommand}" Margin="2" MinHeight="34" Foreground="#F87171"/>
+                            </UniformGrid>
+                            <Border DockPanel.Dock="Bottom" Height="1" Background="{StaticResource LineBrush}"/>
+                            <ListBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" Margin="6"
+                                     Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Margin" Value="2,3"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="B" Background="{StaticResource BgBrush}" BorderBrush="#2A3038" BorderThickness="1"
+                                                            CornerRadius="6" Padding="12,9">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="B" Property="Background" Value="{StaticResource SelectBrush}"/>
+                                                            <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:StationEditViewModel}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="18"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition/>
+                                                <RowDefinition/>
+                                            </Grid.RowDefinitions>
+                                            <Ellipse Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Ellipse.Style>
+                                                    <Style TargetType="Ellipse">
+                                                        <Setter Property="Fill" Value="#64748B"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsAlive}" Value="True"><Setter Property="Fill" Value="#22C55E"/></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Ellipse.Style>
+                                            </Ellipse>
+                                            <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontWeight="Bold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                                            <Border Grid.Column="2" CornerRadius="9" Padding="8,1" VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#2F363F"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Enabled}" Value="True"><Setter Property="Background" Value="#18341F"/></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding UseText}" FontSize="11">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Enabled}" Value="True"><Setter Property="Foreground" Value="#4ADE80"/></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Endpoint}" FontFamily="Consolas" FontSize="12"
+                                                       Foreground="{StaticResource SubTextBrush}" Margin="0,3,0,0"/>
+                                            <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding StatusText}" FontSize="11" HorizontalAlignment="Right" Margin="0,3,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="#94A3B8"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsAlive}" Value="True"><Setter Property="Foreground" Value="#4ADE80"/></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
 
-                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
-                        <TextBlock Text="Heartbeat (vị trí trong dải Ghi Word):" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBox Width="70" Text="{Binding HeartbeatOffset}" IsReadOnly="{Binding IsReadOnly}"/>
-                        <TextBlock Text="{Binding HeartbeatAddress, StringFormat='→ {0}'}" VerticalAlignment="Center" Margin="10,0,0,0" FontWeight="SemiBold"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="PC tăng mỗi giây để PLC biết PC còn chạy. -1 = tắt."/>
-                        <TextBlock Text="Heartbeat PLC (vị trí trong dải Đọc Word):" VerticalAlignment="Center" Margin="24,0,8,0"/>
-                        <TextBox Width="70" Text="{Binding PlcHeartbeatOffset}" IsReadOnly="{Binding IsReadOnly}"/>
-                        <TextBlock Text="{Binding PlcHeartbeatAddress, StringFormat='→ {0}'}" VerticalAlignment="Center" Margin="10,0,0,0" FontWeight="SemiBold"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="PLC tăng mỗi giây; đứng quá 3 s = mất kết nối."/>
-                    </StackPanel>
+                    <!-- Form trạm đang chọn -->
+                    <Border Grid.Column="1" Style="{StaticResource Panel}" DataContext="{Binding SelectedStation}"
+                            Visibility="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="18,12">
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" VerticalAlignment="Center"
+                                          IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                <TextBlock DockPanel.Dock="Right" Text="Sử dụng trạm" Style="{StaticResource Lbl}" Margin="0,0,10,0"/>
+                                <TextBlock Text="{Binding DisplayName}" FontSize="17" FontWeight="Bold"/>
+                            </DockPanel>
+                            <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource LineBrush}"/>
 
-                    <TextBlock Grid.Row="3" Text="Xem trước địa chỉ tag (vàng = sẽ thay đổi khi lưu)" Style="{StaticResource SectionTitle}"/>
-                    <DataGrid Grid.Row="4" ItemsSource="{Binding Preview}">
-                        <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Changed}" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource WarnRowBrush}"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </DataGrid.RowStyle>
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Tag" Binding="{Binding Name}" Width="200"/>
-                            <DataGridTextColumn Header="Dải" Binding="{Binding Range}" Width="110"/>
-                            <DataGridTextColumn Header="Vị trí" Binding="{Binding Offset}" Width="70"/>
-                            <DataGridTextColumn Header="Địa chỉ đang chạy" Binding="{Binding OldAddress}" Width="160"/>
-                            <DataGridTextColumn Header="Địa chỉ mới" Binding="{Binding NewAddress}" Width="*" FontWeight="Bold"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <Grid Margin="18,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="26"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Cột trái: thông tin + kết nối -->
+                                    <StackPanel IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                        <TextBlock Text="THÔNG TIN TRẠM" Style="{StaticResource Section}"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="96"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="96"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition/>
+                                                <RowDefinition/>
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="Tên trạm" Style="{StaticResource Lbl}"/>
+                                            <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBlock Grid.Column="2" Text="Công đoạn" Style="{StaticResource Lbl}" Margin="14,0,0,0"/>
+                                            <TextBox Grid.Column="3" Text="{Binding Process, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBlock Grid.Row="1" Text="Hiển thị" Style="{StaticResource Lbl}" Margin="0,10,0,0"/>
+                                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding DisplayName}" Margin="0,10,0,0"/>
+                                        </Grid>
+
+                                        <TextBlock Text="KẾT NỐI" Style="{StaticResource Section}" Margin="0,18,0,8"/>
+                                        <Grid Visibility="{Binding IsSimulator, Converter={StaticResource InvBoolToVis}}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="96"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition/>
+                                                <RowDefinition/>
+                                                <RowDefinition/>
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="Địa chỉ IP" Style="{StaticResource Lbl}"/>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                <TextBox Style="{StaticResource Octet}" Text="{Binding Ip1, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Ip1Bad}"/>
+                                                <TextBlock Text="." Margin="4,0" VerticalAlignment="Bottom" Style="{StaticResource Lbl}"/>
+                                                <TextBox Style="{StaticResource Octet}" Text="{Binding Ip2, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Ip2Bad}"/>
+                                                <TextBlock Text="." Margin="4,0" VerticalAlignment="Bottom" Style="{StaticResource Lbl}"/>
+                                                <TextBox Style="{StaticResource Octet}" Text="{Binding Ip3, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Ip3Bad}"/>
+                                                <TextBlock Text="." Margin="4,0" VerticalAlignment="Bottom" Style="{StaticResource Lbl}"/>
+                                                <TextBox Style="{StaticResource Octet}" Text="{Binding Ip4, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Ip4Bad}"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding IpMessage}" Foreground="#F87171" FontSize="12" Margin="0,4,0,0"/>
+                                            <TextBlock Grid.Row="2" Text="Port SLMP" Style="{StaticResource Lbl}" Margin="0,8,0,0"/>
+                                            <TextBox Grid.Row="2" Grid.Column="1" Width="90" HorizontalAlignment="Left" Margin="0,8,0,0" FontFamily="Consolas" FontSize="15"
+                                                     Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}"/>
+                                        </Grid>
+                                        <TextBlock Text="Trạm mô phỏng nội bộ: không dùng IP." Style="{StaticResource Lbl}"
+                                                   Visibility="{Binding IsSimulator, Converter={StaticResource BoolToVis}}"/>
+                                        <Expander Header="Nâng cao" Margin="0,12,0,0" Foreground="{StaticResource SubTextBrush}">
+                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                <TextBlock Text="Timeout (ms)" Style="{StaticResource Lbl}" Margin="0,0,8,0"/>
+                                                <TextBox Width="80" Text="{Binding TimeoutMs}"/>
+                                                <TextBlock Text="Kết nối lại sau (ms)" Style="{StaticResource Lbl}" Margin="18,0,8,0"/>
+                                                <TextBox Width="80" Text="{Binding ReconnectDelayMs}"/>
+                                            </StackPanel>
+                                        </Expander>
+                                    </StackPanel>
+
+                                    <!-- Cột phải: dải địa chỉ -->
+                                    <StackPanel Grid.Column="2" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="Tag và INTERFACE tự dời theo địa chỉ đầu" Style="{StaticResource Lbl}" FontSize="11"/>
+                                            <TextBlock Text="DẢI ĐỊA CHỈ" Style="{StaticResource Section}"/>
+                                        </DockPanel>
+                                        <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="6" IsEnabled="{Binding CanEdit}">
+                                            <StackPanel>
+                                                <Grid Background="#2F363F">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="1.3*"/><ColumnDefinition Width="0.9*"/><ColumnDefinition Width="0.9*"/>
+                                                        <ColumnDefinition Width="0.7*"/><ColumnDefinition Width="0.9*"/><ColumnDefinition Width="0.8*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="Dải" Margin="8,7" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                    <TextBlock Grid.Column="1" Text="INTERFACE" Margin="6,7" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                    <TextBlock Grid.Column="2" Text="Địa chỉ đầu" Margin="6,7" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                    <TextBlock Grid.Column="3" Text="Số điểm" Margin="6,7" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                    <TextBlock Grid.Column="4" Text="Địa chỉ cuối" Margin="6,7" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                    <TextBlock Grid.Column="5" Text="Chu kỳ (ms)" Margin="6,7" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                </Grid>
+                                                <ItemsControl ItemsSource="{Binding RangeRows}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:RangeRowViewModel}">
+                                                            <Border BorderBrush="#2A3038" BorderThickness="0,1,0,0">
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border">
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsChanged}" Value="True"><Setter Property="Background" Value="#2A2614"/></DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="1.3*"/><ColumnDefinition Width="0.9*"/><ColumnDefinition Width="0.9*"/>
+                                                                        <ColumnDefinition Width="0.7*"/><ColumnDefinition Width="0.9*"/><ColumnDefinition Width="0.8*"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <StackPanel Margin="8,5" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding Name}" FontWeight="Bold"/>
+                                                                        <TextBlock Text="{Binding Direction}" FontSize="11" Foreground="{StaticResource SubTextBrush}"/>
+                                                                    </StackPanel>
+                                                                    <TextBlock Grid.Column="1" Text="{Binding InterfaceTab}" FontFamily="Consolas" FontSize="12" Margin="6,0" VerticalAlignment="Center"/>
+                                                                    <TextBox Grid.Column="2" Style="{StaticResource Cell}" FontWeight="Bold" Text="{Binding Start}"/>
+                                                                    <TextBox Grid.Column="3" Style="{StaticResource Cell}" Text="{Binding Length}" ToolTip="{Binding Unit}"/>
+                                                                    <TextBlock Grid.Column="4" Text="{Binding End}" FontFamily="Consolas" Margin="6,0" VerticalAlignment="Center"/>
+                                                                    <TextBox Grid.Column="5" Style="{StaticResource Cell}" Text="{Binding IntervalMs}"/>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Text="Không chồng lấn — hợp lệ. Mỗi dải tối đa 8192 điểm. Vàng = sẽ đổi khi lưu." Foreground="#4ADE80" FontSize="12" Margin="0,6,0,0"
+                                                   Visibility="{Binding StationOk, Converter={StaticResource BoolToVis}}"/>
+                                        <TextBlock Text="{Binding StationErrors}" Foreground="#F87171" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"
+                                                   Visibility="{Binding StationOk, Converter={StaticResource InvBoolToVis}}"/>
+                                        <UniformGrid Columns="2" Margin="0,8,0,0" IsEnabled="{Binding CanEdit}">
+                                            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,4,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="Heartbeat PC → PLC" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                        <TextBlock Text="{Binding HeartbeatAddress}" FontFamily="Consolas" FontWeight="Bold" VerticalAlignment="Center" Width="60"/>
+                                                        <TextBlock Text="vị trí +" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                        <TextBox Width="44" Style="{StaticResource Cell}" Text="{Binding HeartbeatOffset}"/>
+                                                        <TextBlock Text="của Ghi Word" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="4,0,0,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="Heartbeat PLC → PC" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                        <TextBlock Text="{Binding PlcHeartbeatAddress}" FontFamily="Consolas" FontWeight="Bold" VerticalAlignment="Center" Width="60"/>
+                                                        <TextBlock Text="vị trí +" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                        <TextBox Width="44" Style="{StaticResource Cell}" Text="{Binding PlcHeartbeatOffset}"/>
+                                                        <TextBlock Text="của Đọc Word" Style="{StaticResource Lbl}" FontSize="12"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </UniformGrid>
+                                        <Button Content="Xem trước địa chỉ tag…" Click="OnPreviewTags" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="30"/>
+                                    </StackPanel>
+
+                                    <!-- Kiểm tra kết nối -->
+                                    <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,18,0,8">
+                                        <Button DockPanel.Dock="Right" Content="Kiểm tra kết nối" MinHeight="34" Padding="16,0" FontWeight="SemiBold"
+                                                Command="{Binding DataContext.TestCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                        <TextBlock Text="KIỂM TRA KẾT NỐI" Style="{StaticResource Section}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                        <Border Height="1" Background="{StaticResource LineBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    </DockPanel>
+                                    <Border Grid.Row="2" Grid.ColumnSpan="3" CornerRadius="6" BorderThickness="1" Padding="14,10">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{StaticResource BgBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding TestState}" Value="Ok">
+                                                        <Setter Property="Background" Value="#18271E"/><Setter Property="BorderBrush" Value="#25553A"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding TestState}" Value="Fail">
+                                                        <Setter Property="Background" Value="#2A1B1D"/><Setter Property="BorderBrush" Value="#5A2A2C"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="26" Height="26" CornerRadius="13" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#3A414B"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding TestState}" Value="Ok"><Setter Property="Background" Value="{StaticResource OkBrush}"/></DataTrigger>
+                                                            <DataTrigger Binding="{Binding TestState}" Value="Fail"><Setter Property="Background" Value="{StaticResource ErrorBrush}"/></DataTrigger>
+                                                            <DataTrigger Binding="{Binding TestState}" Value="Running"><Setter Property="Background" Value="{StaticResource AccentBrush}"/></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="White">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="–"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding TestState}" Value="Ok"><Setter Property="Text" Value="✓"/></DataTrigger>
+                                                                <DataTrigger Binding="{Binding TestState}" Value="Fail"><Setter Property="Text" Value="✕"/></DataTrigger>
+                                                                <DataTrigger Binding="{Binding TestState}" Value="Running"><Setter Property="Text" Value="…"/></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding TestTitle}" FontSize="15" FontWeight="Bold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="#C9D1D9"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding TestState}" Value="Ok"><Setter Property="Foreground" Value="#4ADE80"/></DataTrigger>
+                                                                <DataTrigger Binding="{Binding TestState}" Value="Fail"><Setter Property="Foreground" Value="#F87171"/></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding TestDetail}" FontSize="12" Foreground="{StaticResource SubTextBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
                 </Grid>
             </TabItem>
 
@@ -272,5 +553,25 @@
                 </ScrollViewer>
             </TabItem>
         </TabControl>
+
+        <!-- Thanh dưới: thay đổi chưa lưu + lỗi; Hủy / Lưu -->
+        <Border Grid.Row="3" Margin="0,10,0,0" Padding="14,10" CornerRadius="8" Background="#20252B" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Lưu và áp dụng" Style="{StaticResource AccentButton}" Command="{Binding SaveCommand}" MinWidth="150" MinHeight="36"/>
+                <Button DockPanel.Dock="Right" Content="Hủy thay đổi" Command="{Binding RevertCommand}" Margin="0,0,10,0" MinHeight="36"
+                        IsEnabled="{Binding CanEdit}"/>
+                <TextBlock Text="{Binding ChangesText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Errors}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Dirty}" Value="True"><Setter Property="Foreground" Value="{StaticResource WarnBrush}"/></DataTrigger>
+                                <DataTrigger Binding="{Binding HasErrors}" Value="True"><Setter Property="Foreground" Value="#F87171"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </DockPanel>
+        </Border>
     </Grid>
 </UserControl>

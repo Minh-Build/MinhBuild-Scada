@@ -15,6 +15,8 @@ public static class McFrame3E
 {
     public const ushort CommandBatchRead = 0x0401;
     public const ushort CommandBatchWrite = 0x1401;
+    /// <summary>Read Type Name: đọc tên loại CPU (ví dụ "R02CPU").</summary>
+    public const ushort CommandReadTypeName = 0x0101;
     public const ushort SubWord = 0x0000;
     public const ushort SubBit = 0x0001;
 
@@ -60,6 +62,31 @@ public static class McFrame3E
     {
         CheckCount(values.Count, true);
         return Build(CommandBatchWrite, SubBit, start, values.Count, PackBits(values), timer);
+    }
+
+    /// <summary>Lệnh 0101 Read Type Name (không có phần thiết bị).</summary>
+    public static byte[] BuildReadTypeNameRequest(ushort timer = 0x0010)
+    {
+        const int requestLength = 6; // timer(2) + cmd(2) + sub(2)
+        var frame = new byte[9 + requestLength];
+        int i = 0;
+        frame[i++] = 0x50; frame[i++] = 0x00;
+        frame[i++] = 0x00;
+        frame[i++] = 0xFF;
+        frame[i++] = 0xFF; frame[i++] = 0x03;
+        frame[i++] = 0x00;
+        frame[i++] = requestLength; frame[i++] = 0x00;
+        frame[i++] = (byte)timer; frame[i++] = (byte)(timer >> 8);
+        frame[i++] = CommandReadTypeName & 0xFF; frame[i++] = CommandReadTypeName >> 8;
+        frame[i++] = 0x00; frame[i] = 0x00;
+        return frame;
+    }
+
+    /// <summary>Tên loại CPU: 16 byte ASCII đầu của dữ liệu trả về (bỏ khoảng trắng).</summary>
+    public static string DecodeTypeName(ReadOnlySpan<byte> data)
+    {
+        if (data.Length < 16) throw new McProtocolException("Thiếu dữ liệu tên CPU");
+        return System.Text.Encoding.ASCII.GetString(data[..16]).Trim(' ', '\0');
     }
 
     /// <summary>Đọc độ dài phần thân từ 9 byte đầu của phản hồi.</summary>

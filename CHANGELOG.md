@@ -1,5 +1,18 @@
 # Nhật ký thay đổi
 
+## 0.6.0 - 2026-12-07
+**Trang Cài đặt → Truyền thông mới (theo bản vẽ đã duyệt).**
+- Trái: danh sách trạm — chấm kết nối, "Trạm 01 – Cắt Laser", IP:Port, Đang dùng / Không dùng; nút Thêm trạm, Sao chép, Xóa.
+  Thêm trạm = trạm chuẩn, dải địa chỉ lấy theo trạm đang chọn, IP tự tăng 1. Sao chép = bản sao đủ dải, tag, alarm.
+- Phải: form trạm đang chọn — Tên trạm, Công đoạn, công tắc Sử dụng trạm; Kết nối chỉ gồm IP (4 ô số, báo đỏ ô sai) + Port;
+  Nâng cao: Timeout, Kết nối lại.
+- Dải địa chỉ nằm trong form trạm (bỏ tab "Vùng dữ liệu"): Đọc/Ghi Bit, Đọc/Ghi Word, Alarm — địa chỉ đầu, số điểm,
+  địa chỉ cuối tự tính, chu kỳ đọc, cột INTERFACE; heartbeat PC→PLC và PLC→PC; nút "Xem trước địa chỉ tag…".
+- Nút Kiểm tra kết nối (chỉ đọc, quyền Vận hành cũng dùng được): báo "Kết nối thành công" kèm loại CPU
+  (lệnh SLMP 0101 Read Type Name, ví dụ R02CPU) và thời gian, hoặc "Kết nối không thành công" kèm gợi ý.
+- Chưa đủ quyền: banner + nút "Đăng nhập Kỹ thuật" ngay trên trang. Thanh dưới: số lỗi + thay đổi chưa lưu; còn lỗi thì khóa Lưu.
+- Ghi chú kỹ thuật: Motion CPU không hỗ trợ SLMP — SCADA nối qua Ethernet R02CPU.
+
 ## 0.5.2 - 2026-12-07
 **Rà soát cài đặt truyền thông và hiển thị IP.**
 - Kiểm tra IP chặt: phải đủ 4 số 0–255 (192.168.3.11). Trước đây "127.1", IPv6… vẫn lọt qua. Bỏ khoảng trắng thừa khi lưu.

@@ -25,6 +25,15 @@ public sealed class RangeRowViewModel(DeviceConfig config, RangeKind kind, strin
     public string Direction => kind is RangeKind.WriteBit or RangeKind.WriteWord ? "PC → PLC" : "PLC → PC";
     public string AllowedText => string.Join(" / ", RangeMath.AllowedDevices(kind));
     public string Unit => RangeMath.LengthUnit(kind);
+    /// <summary>Tab INTERFACE dùng dải này (trang Chi tiết trạm).</summary>
+    public string InterfaceTab => kind switch
+    {
+        RangeKind.ReadBit => "PLC_BIT",
+        RangeKind.WriteBit => "PC_BIT",
+        RangeKind.ReadWord => "PLC_WORD",
+        RangeKind.WriteWord => "PC_WORD",
+        _ => "—",
+    };
     public string CurrentStart => currentStart ?? "(mới)";
 
     public string Start
@@ -137,21 +146,28 @@ public sealed class SettingsViewModel : ObservableObject
     private string _status = "";
     private bool _dirty;
     private ScadaOptions _options = new();
+    private StationEditViewModel? _selectedStation;
+    private string _changesText = "Không có thay đổi";
+    private string _stationErrors = "";
 
     public SettingsViewModel(MainViewModel main)
     {
         _main = main;
         AddDeviceCommand = new RelayCommand(AddDevice, () => CanEdit);
+        CopyDeviceCommand = new RelayCommand(CopyDevice, () => CanEdit && Selected is not null);
         RemoveDeviceCommand = new RelayCommand(RemoveDevice, () => CanEdit && Selected is not null);
+        TestCommand = new AsyncRelayCommand(() => SelectedStation?.TestAsync() ?? Task.CompletedTask, () => SelectedStation is not null);
         AddAlarmCommand = new RelayCommand(AddAlarm, () => CanEdit && Selected is not null);
         RemoveAlarmCommand = new RelayCommand(RemoveAlarm, () => CanEdit && SelectedAlarm is not null);
-        SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanEdit);
+        SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanEdit && !HasErrors);
         RevertCommand = new RelayCommand(Reload);
         OpenConfigFolderCommand = new RelayCommand(() => DataViewModel.OpenFolder(AppHost.ConfigDir));
         Reload();
     }
 
     public ObservableCollection<DeviceConfig> Devices { get; } = [];
+    /// <summary>Danh sách trạm bên trái tab Truyền thông (cùng thứ tự với Devices).</summary>
+    public ObservableCollection<StationEditViewModel> Stations { get; } = [];
     public ObservableCollection<RangeRowViewModel> RangeRows { get; } = [];
     public ObservableCollection<AlarmRowViewModel> AlarmRows { get; } = [];
     public ObservableCollection<PreviewRow> Preview { get; } = [];
@@ -163,6 +179,10 @@ public sealed class SettingsViewModel : ObservableObject
 
     public RelayCommand AddDeviceCommand { get; }
     public RelayCommand RemoveDeviceCommand { get; }
+    public RelayCommand CopyDeviceCommand { get; }
+    public AsyncRelayCommand TestCommand { get; }
+    /// <summary>Nút "Đăng nhập Kỹ thuật" trên banner khi chưa đủ quyền.</summary>
+    public RelayCommand LoginCommand => _main.LoginCommand;
     public RelayCommand AddAlarmCommand { get; }
     public RelayCommand RemoveAlarmCommand { get; }
     public AsyncRelayCommand SaveCommand { get; }
@@ -180,10 +200,39 @@ public sealed class SettingsViewModel : ObservableObject
         set
         {
             if (!SetProperty(ref _selected, value)) return;
+            var st = Stations.FirstOrDefault(x => x.Config == value);
+            if (_selectedStation != st) { _selectedStation = st; OnPropertyChanged(nameof(SelectedStation)); OnPropertyChanged(nameof(HasSelection)); }
             RebuildRows();
+            UpdateStationErrors();
+            TestCommand.NotifyCanExecuteChanged();
+            CopyDeviceCommand.NotifyCanExecuteChanged();
             RemoveDeviceCommand.NotifyCanExecuteChanged();
             AddAlarmCommand.NotifyCanExecuteChanged();
         }
+    }
+
+    /// <summary>Trạm đang chọn ở danh sách bên trái (form bên phải).</summary>
+    public StationEditViewModel? SelectedStation
+    {
+        get => _selectedStation;
+        set { if (value is not null) Selected = value.Config; }
+    }
+
+    public bool HasSelection => _selectedStation is not null;
+    public string StationCountText => $"{Devices.Count(d => d.Enabled)} / {Devices.Count} đang dùng";
+
+    /// <summary>Thanh dưới cùng: số lỗi + các thay đổi chưa lưu.</summary>
+    public string ChangesText { get => _changesText; private set => SetProperty(ref _changesText, value); }
+    public bool HasChanges => Dirty;
+
+    /// <summary>Lỗi của trạm đang chọn (hiện dưới bảng dải địa chỉ). Rỗng = hợp lệ.</summary>
+    public string StationErrors { get => _stationErrors; private set { if (SetProperty(ref _stationErrors, value)) OnPropertyChanged(nameof(StationOk)); } }
+    public bool StationOk => StationErrors.Length == 0;
+
+    /// <summary>Cập nhật chấm kết nối ở danh sách trạm (gọi mỗi 250 ms khi đang mở trang).</summary>
+    public void RefreshStatus()
+    {
+        foreach (var st in Stations) st.RefreshStatus();
     }
 
     public AlarmRowViewModel? SelectedAlarm
@@ -227,7 +276,16 @@ public sealed class SettingsViewModel : ObservableObject
     public string AlarmSummary => Selected is null ? "" :
         $"{Selected.Alarms.Count} alarm · dải {Selected.Alarm.Start} ({Selected.Alarm.Length} alarm)";
 
-    public string Errors { get => _errors; private set { if (SetProperty(ref _errors, value)) OnPropertyChanged(nameof(HasErrors)); } }
+    public string Errors
+    {
+        get => _errors;
+        private set
+        {
+            if (!SetProperty(ref _errors, value)) return;
+            OnPropertyChanged(nameof(HasErrors));
+            SaveCommand.NotifyCanExecuteChanged();
+        }
+    }
     public bool HasErrors => Errors.Length > 0;
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public bool Dirty { get => _dirty; private set => SetProperty(ref _dirty, value); }
@@ -242,6 +300,7 @@ public sealed class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(IsReadOnly));
         AddDeviceCommand.NotifyCanExecuteChanged();
+        CopyDeviceCommand.NotifyCanExecuteChanged();
         RemoveDeviceCommand.NotifyCanExecuteChanged();
         AddAlarmCommand.NotifyCanExecuteChanged();
         RemoveAlarmCommand.NotifyCanExecuteChanged();
@@ -258,22 +317,54 @@ public sealed class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(PlcHeartbeatAddress));
         OnPropertyChanged(nameof(AlarmSummary));
         Errors = string.Join("\n", DeviceValidator.ValidateAll(Devices.ToList()));
+        UpdateSummary();
     }
 
+    /// <summary>Lỗi của trạm đang chọn và dòng tóm tắt thay đổi ở thanh dưới.</summary>
+    private void UpdateSummary()
+    {
+        UpdateStationErrors();
+        int errCount = Errors.Length == 0 ? 0 : Errors.Split('\n').Length;
+        var changes = Dirty ? DescribeChanges(_main.Host.DeviceConfigs, Devices.ToList()) : [];
+        var parts = new List<string>();
+        if (errCount > 0) parts.Add($"● {errCount} lỗi cần sửa trước khi lưu");
+        if (changes.Count > 0) parts.Add($"● {changes.Count} thay đổi chưa lưu: " + string.Join(" · ", changes.Take(4)) + (changes.Count > 4 ? " …" : ""));
+        ChangesText = parts.Count > 0 ? string.Join("   ", parts) : "Không có thay đổi";
+        OnPropertyChanged(nameof(StationCountText));
+        OnPropertyChanged(nameof(HasChanges));
+    }
+
+    private void UpdateStationErrors() =>
+        StationErrors = Selected is null ? "" : string.Join("\n", DeviceValidator.Validate(Selected));
+
     /// <summary>Chỉ kiểm tra lỗi lại (không đánh dấu có thay đổi).</summary>
-    public void Revalidate() => Errors = string.Join("\n", DeviceValidator.ValidateAll(Devices.ToList()));
+    public void Revalidate()
+    {
+        Errors = string.Join("\n", DeviceValidator.ValidateAll(Devices.ToList()));
+        UpdateSummary();
+    }
 
     private void Reload()
     {
         var selectedId = Selected?.Id ?? _main.SelectedDevice?.Id;
         Devices.Clear();
-        foreach (var d in _main.Host.DeviceConfigs) Devices.Add(d.Clone());
+        Stations.Clear();
+        foreach (var d in _main.Host.DeviceConfigs) AddStation(d.Clone());
         Options = JsonFile.Clone(_main.Host.Options);
         _selected = null;
         Selected = Devices.FirstOrDefault(d => d.Id == selectedId) ?? Devices.FirstOrDefault();
         Dirty = false;
         Errors = string.Join("\n", DeviceValidator.ValidateAll(Devices.ToList()));
+        UpdateSummary();
         Status = "";
+    }
+
+    private StationEditViewModel AddStation(DeviceConfig cfg)
+    {
+        Devices.Add(cfg);
+        var st = new StationEditViewModel(cfg, OnChanged, id => _main.Devices.FirstOrDefault(d => d.Id == id)?.Service.IsAlive);
+        Stations.Add(st);
+        return st;
     }
 
     private void RebuildRows()
@@ -312,17 +403,56 @@ public sealed class SettingsViewModel : ObservableObject
 
     // ---------------- PLC ----------------
 
+    /// <summary>Thêm trạm chuẩn (bản đồ tag/alarm chuẩn), dải địa chỉ lấy theo trạm đang chọn, IP tự tăng 1.</summary>
     private void AddDevice()
     {
-        int n = 1;
-        while (Devices.Any(d => d.Id.Equals($"PLC{n}", StringComparison.OrdinalIgnoreCase))) n++;
-        // PLC mới: sao chép tag/alarm/dải của PLC đang chọn (máy giống nhau chỉ cần đổi IP)
-        var template = Selected?.Clone() ?? DemoDevice.Create();
-        template.Id = $"PLC{n}";
-        template.Name = $"Trạm {n:00}";
-        Devices.Add(template);
-        Selected = template;
+        int n = NextNumber();
+        var cfg = StationTemplate.Create($"PLC{n}", $"Trạm {n:00}", "", ip: NextIp(), port: Selected is { IsSimulator: false, Port: > 0 } sp ? sp.Port : 5000);
+        if (Selected is { } src)
+            foreach (var kind in Enum.GetValues<RangeKind>())
+            {
+                var from = src.GetRange(kind);
+                var to = cfg.GetRange(kind);
+                to.Start = from.Start;
+                to.Length = Math.Max(to.Length, from.Length);
+                to.IntervalMs = from.IntervalMs;
+            }
+        Selected = AddStation(cfg).Config;
         OnChanged();
+    }
+
+    /// <summary>Sao chép đầy đủ trạm đang chọn (dải, tag, alarm), IP tự tăng 1.</summary>
+    private void CopyDevice()
+    {
+        if (Selected is not { } src) return;
+        int n = NextNumber();
+        var cfg = src.Clone();
+        cfg.Id = $"PLC{n}";
+        cfg.Name = $"Trạm {n:00}";
+        if (!cfg.IsSimulator) cfg.IpAddress = NextIp();
+        Selected = AddStation(cfg).Config;
+        OnChanged();
+    }
+
+    private int NextNumber()
+    {
+        int n = 1;
+        while (Devices.Any(d => d.Id.Equals($"PLC{n}", StringComparison.OrdinalIgnoreCase)
+                                || d.Name.Equals($"Trạm {n:00}", StringComparison.OrdinalIgnoreCase))) n++;
+        return n;
+    }
+
+    /// <summary>IP kế tiếp chưa dùng: tăng số cuối của trạm đang chọn (192.168.3.11 → .12).</summary>
+    private string NextIp()
+    {
+        var baseIp = Selected is { IsSimulator: false } s && DeviceValidator.IsValidIPv4(s.IpAddress) ? s.IpAddress.Trim() : "192.168.3.10";
+        var p = baseIp.Split('.').Select(int.Parse).ToArray();
+        for (int last = p[3] + 1; last < 255; last++)
+        {
+            var ip = $"{p[0]}.{p[1]}.{p[2]}.{last}";
+            if (Devices.All(d => d.IpAddress?.Trim() != ip)) return ip;
+        }
+        return baseIp;
     }
 
     private void RemoveDevice()
@@ -335,7 +465,9 @@ public sealed class SettingsViewModel : ObservableObject
         }
         if (MessageBox.Show($"Xóa PLC '{Selected.Name}' khỏi cấu hình?\n(Chỉ có hiệu lực khi bấm Lưu)", "Xóa PLC",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        Devices.Remove(Selected);
+        var old = Selected;
+        Stations.Remove(Stations.First(x => x.Config == old));
+        Devices.Remove(old);
         Selected = Devices.FirstOrDefault();
         OnChanged();
     }

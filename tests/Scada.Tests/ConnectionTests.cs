@@ -1,4 +1,5 @@
 using Scada.Core.Devices;
+using Scada.Devices.Mitsubishi;
 using Xunit;
 
 namespace Scada.Tests;
@@ -41,5 +42,16 @@ public class ConnectionTests
         b.Enabled = true;
         b.Port = 5001;   // cùng IP khác port: hợp lệ (PLC mở nhiều port)
         Assert.DoesNotContain(DeviceValidator.ValidateAll([a, b]), e => e.Contains("trùng với"));
+    }
+
+    [Fact]
+    public void ReadTypeName_Frame()
+    {
+        var f = McFrame3E.BuildReadTypeNameRequest();
+        Assert.Equal(new byte[] { 0x50, 0x00, 0x00, 0xFF, 0xFF, 0x03, 0x00, 0x06, 0x00, 0x10, 0x00, 0x01, 0x01, 0x00, 0x00 }, f);
+        var data = new byte[18];
+        System.Text.Encoding.ASCII.GetBytes("R02CPU          ").CopyTo(data, 0);
+        data[16] = 0x48; data[17] = 0x36;
+        Assert.Equal("R02CPU", McFrame3E.DecodeTypeName(data));
     }
 }

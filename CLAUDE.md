@@ -96,6 +96,12 @@ tools/             build.bat, run.bat, publish.bat, git_commit.bat
 - Tọa độ máy Y hướng lên; khi vẽ WPF lật Y (y_màn_hình = AreaHeight − y). Cung CCW của CAD vẫn dùng `SweepDirection.Counterclockwise` sau khi lật (đã kiểm chứng).
 - G-code theo G-code control Motion CPU: file O***.gcd, đơn vị nhỏ nhất 0.0001 mm. Nạp vào Motion thật (FTP + Program load request) làm ở bản sau, cần xác nhận license G-code và phiên bản Motion OS.
 
+## Cài đặt → Truyền thông (từ v0.6, bản vẽ đã duyệt)
+- Danh sách trạm trái + form phải (StationEditViewModel). Kết nối chỉ IP 4 ô + Port; không có lựa chọn kiểu kết nối.
+  GX Simulator3: tự nhập 127.0.0.1:5511. Dải địa chỉ nằm trong form trạm (không còn tab Vùng dữ liệu).
+- Kiểm tra kết nối: MitsubishiMcPlc.ReadCpuTypeAsync (SLMP 0101) + đọc 1 word dải Đọc Word. Chỉ đọc.
+- Motion CPU (R32MTCPU) không hỗ trợ SLMP: SCADA luôn nối Ethernet R02CPU.
+
 ## Đa ngôn ngữ (từ v0.4)
 - Chuỗi trong `Scada.UI/Resources/Lang/{vi,en,ko}.xaml`. XAML: `{DynamicResource Khóa}`, code: `Loc.T("Khóa")`.
 - Thêm chuỗi mới: thêm đủ 3 file. Chuỗi không bắt đầu bằng dấu `{`.

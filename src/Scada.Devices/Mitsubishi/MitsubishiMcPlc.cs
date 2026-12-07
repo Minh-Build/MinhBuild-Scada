@@ -67,6 +67,13 @@ public sealed class MitsubishiMcPlc(string ipAddress, int port, int timeoutMs = 
     public Task WriteBitsAsync(PlcAddress start, IReadOnlyList<bool> values, CancellationToken ct) =>
         ExchangeAsync(McFrame3E.BuildWriteBitsRequest(start, values), ct);
 
+    /// <summary>Đọc tên loại CPU bằng lệnh SLMP 0101 (ví dụ "R02CPU").</summary>
+    public async Task<string> ReadCpuTypeAsync(CancellationToken ct)
+    {
+        var data = await ExchangeAsync(McFrame3E.BuildReadTypeNameRequest(), ct).ConfigureAwait(false);
+        return McFrame3E.DecodeTypeName(data);
+    }
+
     private async Task<byte[]> ExchangeAsync(byte[] request, CancellationToken ct)
     {
         await _gate.WaitAsync(ct).ConfigureAwait(false);

@@ -314,6 +314,7 @@ public sealed class MainViewModel : ObservableObject
         Overview.Refresh();
         Dashboard.Refresh(CurrentPage == Dashboard);
         if (CurrentPage is LogViewModel) LogPage.Refresh();
+        if (CurrentPage is SettingsViewModel) Settings.RefreshStatus();
     }
 
     public void Stop() => _timer.Stop();
