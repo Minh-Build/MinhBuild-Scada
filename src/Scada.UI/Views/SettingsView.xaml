@@ -16,77 +16,255 @@
             <Setter Property="Margin" Value="12,0,0,0"/>
             <Setter Property="FontSize" Value="12"/>
         </Style>
+        <!-- Ô sửa trong DataGrid -->
+        <Style x:Key="EditCell" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="4,2"/>
+        </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="1000" HorizontalAlignment="Left">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Tiêu đề + Lưu -->
+        <DockPanel>
             <TextBlock Text="Cài đặt" Style="{StaticResource PageTitle}"/>
-
-            <Border Style="{StaticResource Card}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="220"/>
-                        <ColumnDefinition Width="260"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
-                        <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
-                    </Grid.RowDefinitions>
-
-                    <TextBlock Grid.Row="0" Text="Tên máy" Style="{StaticResource FieldLabel}"/>
-                    <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Edit.MachineName}"/>
-
-                    <TextBlock Grid.Row="1" Text="Dùng PLC mô phỏng" Style="{StaticResource FieldLabel}"/>
-                    <CheckBox Grid.Row="1" Grid.Column="1" IsChecked="{Binding Edit.Plc.UseSimulator}" Content="Bật (không cần PLC thật)"/>
-
-                    <TextBlock Grid.Row="2" Text="Loại PLC" Style="{StaticResource FieldLabel}"/>
-                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Edit.Plc.Type}"/>
-                    <TextBlock Grid.Row="2" Grid.Column="2" Text="MitsubishiMC (MC Protocol 3E binary)" Style="{StaticResource Hint}"/>
-
-                    <TextBlock Grid.Row="3" Text="IP PLC" Style="{StaticResource FieldLabel}"/>
-                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Edit.Plc.IpAddress}"/>
-
-                    <TextBlock Grid.Row="4" Text="Port" Style="{StaticResource FieldLabel}"/>
-                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Edit.Plc.Port}"/>
-                    <TextBlock Grid.Row="4" Grid.Column="2" Text="Port đã mở trong GX Works (Binary, TCP)" Style="{StaticResource Hint}"/>
-
-                    <TextBlock Grid.Row="5" Text="Timeout (ms)" Style="{StaticResource FieldLabel}"/>
-                    <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Edit.Plc.TimeoutMs}"/>
-
-                    <TextBlock Grid.Row="6" Text="X/Y đánh số bát phân" Style="{StaticResource FieldLabel}"/>
-                    <CheckBox Grid.Row="6" Grid.Column="1" IsChecked="{Binding Edit.Plc.XYOctal}" Content="Bật cho FX5 / iQ-F"/>
-
-                    <TextBlock Grid.Row="7" Text="Địa chỉ heartbeat" Style="{StaticResource FieldLabel}"/>
-                    <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Edit.Plc.HeartbeatAddress}"/>
-                    <TextBlock Grid.Row="7" Grid.Column="2" Text="PC tăng giá trị mỗi giây; để trống để tắt" Style="{StaticResource Hint}"/>
-
-                    <TextBlock Grid.Row="8" Text="Chu kỳ quét PLC (ms)" Style="{StaticResource FieldLabel}"/>
-                    <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding Edit.PollIntervalMs}"/>
-
-                    <TextBlock Grid.Row="9" Text="Chu kỳ lưu dữ liệu (giây)" Style="{StaticResource FieldLabel}"/>
-                    <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding Edit.TagLogIntervalSec}"/>
-                </Grid>
-            </Border>
-
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                <Button Content="Lưu cài đặt" Style="{StaticResource AccentButton}" Command="{Binding SaveCommand}" MinWidth="140"/>
-                <TextBlock Text="{Binding Status}" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <TextBlock Text="{Binding Status}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <TextBlock Text="● Có thay đổi chưa lưu" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Center" Margin="0,0,14,0"
+                           Visibility="{Binding Dirty, Converter={StaticResource BoolToVis}}"/>
+                <Button Content="Hủy thay đổi" Command="{Binding RevertCommand}" Margin="0,0,8,0"/>
+                <Button Content="Lưu và áp dụng" Style="{StaticResource AccentButton}" Command="{Binding SaveCommand}" MinWidth="150"/>
             </StackPanel>
+        </DockPanel>
 
-            <Border Style="{StaticResource Card}">
+        <Border Grid.Row="1" Style="{StaticResource InfoBox}" Margin="0,0,0,8"
+                Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="Chế độ xem: cần đăng nhập quyền Kỹ thuật trở lên để thay đổi cài đặt."/>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource ErrorBox}" Margin="0,0,0,8" MaxHeight="120"
+                Visibility="{Binding HasErrors, Converter={StaticResource BoolToVis}}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Text="Vị trí file" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                    <TextBlock Style="{StaticResource Caption}"><Run Text="Cài đặt: "/><Run Text="{Binding ConfigPath, Mode=OneWay}"/></TextBlock>
-                    <TextBlock Style="{StaticResource Caption}"><Run Text="Danh sách tag: "/><Run Text="{Binding TagsPath, Mode=OneWay}"/></TextBlock>
-                    <TextBlock Style="{StaticResource Caption}"><Run Text="Cơ sở dữ liệu: "/><Run Text="{Binding DatabasePath, Mode=OneWay}"/></TextBlock>
-                    <TextBlock Style="{StaticResource Caption}"><Run Text="Log: "/><Run Text="{Binding LogDir, Mode=OneWay}"/></TextBlock>
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <Button Content="Mở thư mục cấu hình" Command="{Binding OpenConfigFolderCommand}" Margin="0,0,8,0"/>
-                        <Button Content="Mở thư mục log" Command="{Binding OpenLogFolderCommand}"/>
-                    </StackPanel>
+                    <TextBlock Text="⚠ Cấu hình có lỗi – sửa trước khi lưu:" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Text="{Binding Errors}" TextWrapping="Wrap"/>
                 </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+            </ScrollViewer>
+        </Border>
+
+        <TabControl Grid.Row="3">
+            <!-- ===== TRUYỀN THÔNG ===== -->
+            <TabItem Header="Truyền thông">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="+ Thêm PLC" Command="{Binding AddDeviceCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Xóa PLC đang chọn" Command="{Binding RemoveDeviceCommand}"/>
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="PLC mới sao chép dải, tag và alarm của PLC đang chọn: máy giống nhau chỉ cần đổi IP."/>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="Loại: Simulator = PLC mô phỏng (không cần PLC thật) · MitsubishiMC = MC Protocol 3E binary qua TCP (GX Works: mở port SLMP, Binary, Enable All (SLMP)). GX Simulator3: IP 127.0.0.1, port 5511."/>
+                    <DataGrid x:Name="DeviceGrid" ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}"
+                              IsReadOnly="{Binding IsReadOnly}" CellEditEnding="OnCellEditEnding" RowHeight="36">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="Bật" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="50"/>
+                            <DataGridTextColumn Header="Mã" Binding="{Binding Id}" Width="90" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTextColumn Header="Tên PLC" Binding="{Binding Name}" Width="*" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTemplateColumn Header="Loại" Width="170">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Type}" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <ComboBox MinHeight="0" SelectedItem="{Binding Type, UpdateSourceTrigger=PropertyChanged}"
+                                                  ItemsSource="{Binding DataContext.PlcTypes, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="IP" Binding="{Binding IpAddress}" Width="150" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTextColumn Header="Port" Binding="{Binding Port}" Width="80" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTextColumn Header="Timeout (ms)" Binding="{Binding TimeoutMs}" Width="110" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTextColumn Header="Kết nối lại (ms)" Binding="{Binding ReconnectDelayMs}" Width="130" EditingElementStyle="{StaticResource EditCell}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ===== VÙNG DỮ LIỆU ===== -->
+            <TabItem Header="Vùng dữ liệu">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="PLC:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Width="220" ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}" DisplayMemberPath="Name"/>
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="Chỉ cần đổi ĐỊA CHỈ ĐẦU dải, mọi tag trong dải tự đổi theo. B và W đánh số HEX (B100 = bit thứ 256)."/>
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding RangeRows}" IsReadOnly="{Binding IsReadOnly}" RowHeight="36"
+                              MaxHeight="260">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsChanged}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource WarnRowBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Dải" Binding="{Binding Name, Mode=OneWay}" Width="110" IsReadOnly="True" FontWeight="SemiBold"/>
+                            <DataGridTextColumn Header="Hướng" Binding="{Binding Direction, Mode=OneWay}" Width="90" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Vùng" Binding="{Binding AllowedText, Mode=OneWay}" Width="70" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Địa chỉ đầu" Binding="{Binding Start}" Width="120" FontWeight="Bold" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTextColumn Header="Độ dài" Binding="{Binding Length}" Width="80" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTextColumn Header="Đơn vị" Binding="{Binding Unit, Mode=OneWay}" Width="70" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Địa chỉ cuối" Binding="{Binding End, Mode=OneWay}" Width="120" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Chu kỳ đọc (ms)" Binding="{Binding IntervalMs}" Width="130" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTextColumn Header="Đang chạy" Binding="{Binding CurrentStart, Mode=OneWay}" Width="*" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="Heartbeat (vị trí trong dải Ghi Word):" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBox Width="70" Text="{Binding HeartbeatOffset}" IsReadOnly="{Binding IsReadOnly}"/>
+                        <TextBlock Text="{Binding HeartbeatAddress, StringFormat='→ {0}'}" VerticalAlignment="Center" Margin="10,0,0,0" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="PC tăng giá trị mỗi giây để PLC biết PC còn chạy. -1 = tắt."/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="3" Text="Xem trước địa chỉ tag (vàng = sẽ thay đổi khi lưu)" Style="{StaticResource SectionTitle}"/>
+                    <DataGrid Grid.Row="4" ItemsSource="{Binding Preview}">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Changed}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource WarnRowBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Tag" Binding="{Binding Name}" Width="200"/>
+                            <DataGridTextColumn Header="Dải" Binding="{Binding Range}" Width="110"/>
+                            <DataGridTextColumn Header="Vị trí" Binding="{Binding Offset}" Width="70"/>
+                            <DataGridTextColumn Header="Địa chỉ đang chạy" Binding="{Binding OldAddress}" Width="160"/>
+                            <DataGridTextColumn Header="Địa chỉ mới" Binding="{Binding NewAddress}" Width="*" FontWeight="Bold"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- ===== DANH SÁCH ALARM ===== -->
+            <TabItem Header="Danh sách Alarm">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="PLC:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Width="220" ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}" DisplayMemberPath="Name"/>
+                        <TextBlock Text="{Binding AlarmSummary}" Style="{StaticResource Hint}"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="+ Thêm alarm" Command="{Binding AddAlarmCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Xóa alarm đang chọn" Command="{Binding RemoveAlarmCommand}"/>
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="Nhập Số (vị trí trong dải Alarm) và Nội dung. Không cho phép để trống nội dung (dòng đỏ)."/>
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding AlarmRows}" SelectedItem="{Binding SelectedAlarm}" IsReadOnly="{Binding IsReadOnly}"
+                              CellEditEnding="OnCellEditEnding" RowHeight="36">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource ErrorRowBrush}"/>
+                                        <Setter Property="ToolTip" Value="Chưa có nội dung alarm"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Số" Binding="{Binding No}" Width="70" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTextColumn Header="Địa chỉ" Binding="{Binding Address, Mode=OneWay}" Width="110" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Nội dung alarm" Binding="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Width="*" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTemplateColumn Header="Mức độ" Width="140">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Severity}" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <ComboBox MinHeight="0" SelectedItem="{Binding Severity, UpdateSourceTrigger=PropertyChanged}"
+                                                  ItemsSource="{Binding DataContext.Severities, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ===== CHUNG ===== -->
+            <TabItem Header="Chung">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="1000" HorizontalAlignment="Left">
+                        <Border Style="{StaticResource Card}" IsEnabled="{Binding CanEdit}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="240"/>
+                                    <ColumnDefinition Width="260"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                                    <RowDefinition/><RowDefinition/><RowDefinition/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="Tên máy / dây chuyền" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Options.MachineName}"/>
+
+                                <TextBlock Grid.Row="1" Text="Tự đăng xuất sau (phút)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Options.AutoLogoutMinutes}"/>
+                                <TextBlock Grid.Row="1" Grid.Column="2" Text="0 = không tự đăng xuất" Style="{StaticResource Hint}"/>
+
+                                <TextBlock Grid.Row="2" Text="Cấp khi chưa đăng nhập" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Levels}" DisplayMemberPath="Text"
+                                          SelectedValuePath="Value" SelectedValue="{Binding Options.DefaultLevel}"/>
+                                <TextBlock Grid.Row="2" Grid.Column="2" Text="Áp dụng khi khởi động lại" Style="{StaticResource Hint}"/>
+
+                                <TextBlock Grid.Row="3" Text="Chu kỳ lưu dữ liệu (giây)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Options.TagLogIntervalSec}"/>
+                                <TextBlock Grid.Row="3" Grid.Column="2" Text="Áp dụng khi khởi động lại" Style="{StaticResource Hint}"/>
+
+                                <TextBlock Grid.Row="4" Text="Tag 'máy đang chạy' (Tổng quan)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Options.Dashboard.RunningTag}"/>
+                                <TextBlock Grid.Row="5" Text="Tag đếm OK" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Options.Dashboard.CountOkTag}"/>
+                                <TextBlock Grid.Row="6" Text="Tag đếm NG" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Options.Dashboard.CountNgTag}"/>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="File cấu hình (thư mục config cạnh file exe)" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="appsettings.json – cài đặt chung · plcs.json – PLC, dải, tag, alarm · users.json – tài khoản · backup\ – bản sao lưu mỗi lần lưu"/>
+                                <Button Content="Mở thư mục cấu hình" Command="{Binding OpenConfigFolderCommand}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
 </UserControl>

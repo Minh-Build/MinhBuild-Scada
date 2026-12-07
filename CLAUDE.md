@@ -32,7 +32,7 @@ Tài liệu này là bộ tiêu chuẩn chung. Mọi thay đổi code phải tu�
 ## Cấu trúc
 ```
 MinhScada.slnx
-config/            appsettings.json, tags.json (copy cạnh exe khi build)
+config/            appsettings.json (copy cạnh exe khi build); plcs.json, users.json tạo khi chạy lần đầu
 src/Scada.Core     Tag, alarm, cấu hình, interface (IPlc, IVisionDevice, IHistoryStore). Không phụ thuộc giao diện
 src/Scada.Devices  Cài đặt thiết bị: Mitsubishi MC, PLC mô phỏng, vision mô phỏng
 src/Scada.Data     JSON, SQLite, Excel (sau này CAD)
@@ -60,8 +60,22 @@ tools/             build.bat, run.bat, publish.bat, git_commit.bat
 4. Ghi `CHANGELOG.md`, tăng `Version` trong `Directory.Build.props` khi phát hành.
 5. Ghi `tools\commit_msg.txt` rồi chạy `tools\git_commit.bat`.
 
+## Dải dữ liệu PC ↔ PLC (từ v0.2)
+- Giao tiếp chỉ dùng **B (bit)** và **W (word)**, đánh số hex.
+- Mỗi PLC có 5 dải: Đọc Bit, Ghi Bit (B) · Đọc Word, Ghi Word (W) · Alarm (B hoặc W, 16 alarm/word).
+- Tag khai báo bằng **dải + vị trí (offset)**, không ghi địa chỉ cứng. Alarm khai báo bằng **số thứ tự + nội dung** (không được trống).
+- Mỗi dải là 1 lần đọc liên tục (tự chia khi > 960 word), có chu kỳ đọc riêng.
+- Heartbeat = 1 word trong dải Ghi Word (mặc định vị trí +0).
+- Cấu hình: `config/plcs.json`. Đổi trong phần mềm (Cài đặt) → kiểm tra lỗi → sao lưu → áp dụng ngay.
+
+## Phân quyền (từ v0.2)
+- Xem < Vận hành (mặc định khi chưa đăng nhập) < Kỹ thuật < Quản trị. Bảng quyền: `Scada.Core/Security/UserLevel.cs`.
+- Đổi địa chỉ, truyền thông, alarm, nhập tag, thoát phần mềm: Kỹ thuật. Quản lý tài khoản: Quản trị.
+- Mọi thao tác thay đổi đều ghi nhật ký (bảng audit trong history.db).
+- Tài khoản mặc định admin/admin, bắt buộc đổi mật khẩu lần đầu.
+
 ## Tiêu chuẩn bắt tay PC ↔ PLC
-- Heartbeat: PC tăng `D1000` mỗi giây (cấu hình được). PLC thấy đứng yên > 3 s thì báo lỗi PC.
+- Heartbeat: PC tăng word heartbeat (dải Ghi Word +0) mỗi giây. PLC thấy đứng yên > 3 s thì báo lỗi PC.
 - Nút nhấn: PC ghi 1 vào bit, PLC xử lý xong tự reset về 0.
-- Alarm: bit = 1 là đang lỗi. Khai báo trong `tags.json` với `IsAlarm = true`.
+- Alarm: bit = 1 là đang lỗi, nằm trong dải Alarm.
 - Trigger vision (sắp tới): PLC bật Trigger → PC bật Busy → chụp/xử lý → ghi OK/NG + dữ liệu → bật Done → PLC tắt Trigger → PC tắt Done.

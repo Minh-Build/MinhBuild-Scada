@@ -17,3 +17,12 @@ public interface IPlc : IAsyncDisposable
     Task WriteWordsAsync(PlcAddress start, IReadOnlyList<short> values, CancellationToken ct);
     Task WriteBitsAsync(PlcAddress start, IReadOnlyList<bool> values, CancellationToken ct);
 }
+
+/// <summary>
+/// PLC CÓ trả lời nhưng báo lỗi (mã lỗi). Kết nối vẫn tốt: không ngắt kết nối,
+/// chỉ báo lỗi ở đúng dải / lệnh ghi bị lỗi.
+/// </summary>
+public class PlcResponseException(string message, int errorCode = 0) : Exception(message)
+{
+    public int ErrorCode { get; } = errorCode;
+}

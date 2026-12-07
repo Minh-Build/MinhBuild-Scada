@@ -48,10 +48,11 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Bắt đầu" Binding="{Binding TimeOnText}" Width="170"/>
                 <DataGridTextColumn Header="Mức độ" Binding="{Binding SeverityText}" Width="90"/>
+                <DataGridTextColumn Header="PLC" Binding="{Binding Source}" Width="120"/>
                 <DataGridTextColumn Header="Nội dung" Binding="{Binding Text}" Width="*"/>
                 <DataGridTextColumn Header="Trạng thái" Binding="{Binding StateText}" Width="110"/>
                 <DataGridTextColumn Header="Kết thúc" Binding="{Binding TimeOffText}" Width="90"/>
-                <DataGridTextColumn Header="Xác nhận" Binding="{Binding AckText}" Width="90"/>
+                <DataGridTextColumn Header="Xác nhận" Binding="{Binding AckText}" Width="170"/>
             </DataGrid.Columns>
         </DataGrid>
 
@@ -69,10 +70,11 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Bắt đầu" Binding="{Binding TimeOnText}" Width="170"/>
                 <DataGridTextColumn Header="Mức độ" Binding="{Binding SeverityText}" Width="90"/>
+                <DataGridTextColumn Header="PLC" Binding="{Binding Source}" Width="120"/>
                 <DataGridTextColumn Header="Nội dung" Binding="{Binding Text}" Width="*"/>
                 <DataGridTextColumn Header="Kết thúc" Binding="{Binding TimeOffText}" Width="90"/>
                 <DataGridTextColumn Header="Thời gian" Binding="{Binding DurationText}" Width="90"/>
-                <DataGridTextColumn Header="Xác nhận" Binding="{Binding AckText}" Width="90"/>
+                <DataGridTextColumn Header="Xác nhận" Binding="{Binding AckText}" Width="170"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>

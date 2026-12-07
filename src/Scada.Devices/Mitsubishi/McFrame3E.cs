@@ -2,7 +2,7 @@ using Scada.Core.Plc;
 
 namespace Scada.Devices.Mitsubishi;
 
-public sealed class McProtocolException(string message, int endCode = 0) : Exception(message)
+public sealed class McProtocolException(string message, int endCode = 0) : PlcResponseException(message, endCode)
 {
     public int EndCode { get; } = endCode;
 }
@@ -19,7 +19,7 @@ public static class McFrame3E
     public const ushort SubBit = 0x0001;
 
     public const int MaxWordPoints = 960;
-    public const int MaxBitPoints = 3584;
+    public const int MaxBitPoints = 7168; // binary code (ASCII: 3584)
 
     /// <summary>Độ dài phần đầu phản hồi trước trường "data length".</summary>
     public const int ResponseHeaderLength = 9;
@@ -76,7 +76,7 @@ public static class McFrame3E
         if (body.Length < 2) throw new McProtocolException("Phản hồi PLC thiếu mã kết thúc");
         int endCode = body[0] | (body[1] << 8);
         if (endCode != 0)
-            throw new McProtocolException($"PLC báo lỗi, mã 0x{endCode:X4}", endCode);
+            throw new McProtocolException($"PLC báo lỗi {endCode:X4}H: {DescribeEndCode(endCode)}", endCode);
         return body[2..].ToArray();
     }
 
@@ -135,6 +135,19 @@ public static class McFrame3E
         data.CopyTo(frame, i);
         return frame;
     }
+
+    /// <summary>Giải thích mã lỗi thường gặp (iQ-R Ethernet User's Manual, List of Error Codes).</summary>
+    public static string DescribeEndCode(int endCode) => endCode switch
+    {
+        0x0055 => "PLC đang RUN và chưa cho phép ghi qua SLMP (GX Works3: Module Parameter → Own Node Settings → Enable/Disable Online Change = Enable All (SLMP))",
+        0xC051 or 0xC052 or 0xC053 or 0xC054 => "số điểm đọc/ghi vượt giới hạn của CPU",
+        0xC056 => "địa chỉ vượt giới hạn vùng nhớ của CPU (kiểm tra độ dài dải hoặc Device/Label Memory Area Setting)",
+        0xC059 => "lệnh không được PLC hỗ trợ",
+        0xC05A or 0xC05B => "không đọc/ghi được vùng nhớ này",
+        0xC05C => "dữ liệu yêu cầu sai",
+        0x4031 => "số thiết bị ngoài phạm vi của CPU",
+        _ => "xem bảng mã lỗi trong manual",
+    };
 
     private static void CheckCount(int count, bool bitUnit)
     {

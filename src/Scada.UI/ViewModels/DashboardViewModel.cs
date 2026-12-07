@@ -1,43 +1,29 @@
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Scada.Core.Alarms;
 using Scada.Core.Tags;
-using Scada.UI.Services;
 
 namespace Scada.UI.ViewModels;
 
 public enum MachineState { Offline, Stopped, Running, Warning, Error }
 
-/// <summary>Trang Tổng quan: trạng thái máy, sản lượng, thông số, nút điều khiển.</summary>
+/// <summary>Trang Tổng quan của PLC đang chọn: trạng thái máy, sản lượng, thông số, nút điều khiển.</summary>
 public sealed class DashboardViewModel : ObservableObject
 {
-    private readonly AppHost _host;
-    private readonly TagState? _running;
-    private readonly TagState? _countOk;
-    private readonly TagState? _countNg;
+    private readonly MainViewModel _main;
     private MachineState _state = MachineState.Offline;
     private string _stateText = "MẤT KẾT NỐI";
     private string _totalText = "---";
     private string _yieldText = "---";
     private int _activeAlarms;
 
-    public DashboardViewModel(AppHost host, IReadOnlyList<TagItemViewModel> tags)
+    public DashboardViewModel(MainViewModel main)
     {
-        _host = host;
-        var dash = host.Options.Dashboard;
-        _running = host.TagService.Find(dash.RunningTag);
-        _countOk = host.TagService.Find(dash.CountOkTag);
-        _countNg = host.TagService.Find(dash.CountNgTag);
-
-        Cards = tags.Where(t => t.Definition.ShowOnDashboard && !t.Writable && !t.Definition.IsAlarm).ToList();
-        Controls = tags.Where(t => t.Definition.ShowOnDashboard && t.Writable && t.IsBool).ToList();
-        PulseCommand = new AsyncRelayCommand<TagItemViewModel>(PulseAsync);
+        _main = main;
+        PressCommand = new AsyncRelayCommand<TagItemViewModel>(t => t is null || Device is null ? Task.CompletedTask : _main.PressAsync(Device, t));
     }
 
-    public IReadOnlyList<TagItemViewModel> Cards { get; }
-    public IReadOnlyList<TagItemViewModel> Controls { get; }
-    public AsyncRelayCommand<TagItemViewModel> PulseCommand { get; }
+    public DeviceItemViewModel? Device => _main.SelectedDevice;
+    public AsyncRelayCommand<TagItemViewModel> PressCommand { get; }
 
     public MachineState State { get => _state; private set => SetProperty(ref _state, value); }
     public string StateText { get => _stateText; private set => SetProperty(ref _stateText, value); }
@@ -45,24 +31,28 @@ public sealed class DashboardViewModel : ObservableObject
     public string YieldText { get => _yieldText; private set => SetProperty(ref _yieldText, value); }
     public int ActiveAlarms { get => _activeAlarms; private set => SetProperty(ref _activeAlarms, value); }
 
-    public void Refresh(int activeAlarmCount)
-    {
-        ActiveAlarms = activeAlarmCount;
+    public void OnDeviceChanged() => OnPropertyChanged(nameof(Device));
 
-        var alarms = _host.AlarmService.GetCurrent();
+    public void Refresh()
+    {
+        var device = Device;
+        var dash = _main.Host.Options.Dashboard;
+        var alarms = _main.Host.AlarmService.GetCurrent().Where(a => device is not null && a.Source == device.Name).ToList();
+        ActiveAlarms = alarms.Count(a => a.IsActive);
         bool hasError = alarms.Any(a => a.IsActive && a.Severity == AlarmSeverity.Error);
         bool hasWarning = alarms.Any(a => a.IsActive && a.Severity == AlarmSeverity.Warning);
+        bool running = _main.FindTag(dash.RunningTag)?.IsOn == true;
 
-        (State, StateText) = (_host.TagService.IsConnected, hasError, _running?.IsOn == true, hasWarning) switch
+        (State, StateText) = (device?.IsConnected == true, hasError, running, hasWarning) switch
         {
-            (false, _, _, _) => (MachineState.Offline, "MẤT KẾT NỐI"),
+            (false, _, _, _) => (MachineState.Offline, device?.Enabled == false ? "ĐÃ TẮT" : "MẤT KẾT NỐI"),
             (_, true, _, _) => (MachineState.Error, "LỖI"),
             (_, _, true, true) => (MachineState.Warning, "ĐANG CHẠY (CẢNH BÁO)"),
             (_, _, true, false) => (MachineState.Running, "ĐANG CHẠY"),
             _ => (MachineState.Stopped, "DỪNG"),
         };
 
-        if (_countOk is { IsGood: true } ok && _countNg is { IsGood: true } ng)
+        if (_main.FindTag(dash.CountOkTag) is { IsGood: true } ok && _main.FindTag(dash.CountNgTag) is { IsGood: true } ng)
         {
             double total = ok.Value + ng.Value;
             TotalText = total.ToString("0");
@@ -72,20 +62,6 @@ public sealed class DashboardViewModel : ObservableObject
         {
             TotalText = "---";
             YieldText = "---";
-        }
-    }
-
-    /// <summary>Nút nhấn: PC ghi 1, PLC tự reset về 0 sau khi xử lý.</summary>
-    private async Task PulseAsync(TagItemViewModel? tag)
-    {
-        if (tag is null) return;
-        try
-        {
-            await _host.TagService.WriteAsync(tag.Name, 1);
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"Không ghi được '{tag.DisplayName}':\n{ex.Message}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

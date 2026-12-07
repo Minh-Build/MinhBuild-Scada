@@ -1,8 +1,12 @@
+using System.Text.Json.Serialization;
+using Scada.Core.Devices;
+using Scada.Core.Security;
+
 namespace Scada.Core.Tags;
 
 public enum TagDataType
 {
-    Bool,   // 1 bit (hoặc 1 word khác 0)
+    Bool,   // 1 bit (chỉ trong dải Bit)
     Int16,  // 1 word
     Int32,  // 2 word, word thấp trước
     Float,  // 2 word, số thực 32-bit
@@ -15,11 +19,27 @@ public enum AlarmSeverity
     Error,
 }
 
-/// <summary>Định nghĩa một tag (được khai báo trong config/tags.json hoặc nhập từ Excel).</summary>
+/// <summary>Kiểu nút cho tag trong dải Ghi Bit.</summary>
+public enum ButtonMode
+{
+    Pulse,   // Nhấn nhả: PC ghi 1, PLC tự reset về 0
+    Toggle,  // Bật/tắt: PC giữ trạng thái
+}
+
+/// <summary>
+/// Định nghĩa một tag. Tag không có địa chỉ cố định: địa chỉ = địa chỉ đầu dải + Offset.
+/// Đổi địa chỉ đầu dải thì mọi tag trong dải tự đổi theo.
+/// </summary>
 public sealed class TagDefinition
 {
     public string Name { get; set; } = "";
-    public string Address { get; set; } = "";
+
+    /// <summary>Dải chứa tag: ReadBit, WriteBit, ReadWord, WriteWord.</summary>
+    public RangeKind Range { get; set; } = RangeKind.ReadWord;
+
+    /// <summary>Vị trí trong dải: số bit (dải Bit) hoặc số word (dải Word), tính từ 0.</summary>
+    public int Offset { get; set; }
+
     public TagDataType DataType { get; set; } = TagDataType.Int16;
     public string Description { get; set; } = "";
     public string Unit { get; set; } = "";
@@ -31,15 +51,27 @@ public sealed class TagDefinition
     /// <summary>Số chữ số lẻ khi hiển thị. -1 = tự động theo Scale/kiểu dữ liệu.</summary>
     public int Decimals { get; set; } = -1;
 
-    public bool Writable { get; set; }
     public bool ShowOnDashboard { get; set; }
     public bool LogHistory { get; set; }
 
-    /// <summary>Tag là alarm: giá trị khác 0 nghĩa là đang lỗi.</summary>
-    public bool IsAlarm { get; set; }
-    public AlarmSeverity AlarmSeverity { get; set; } = AlarmSeverity.Error;
+    /// <summary>Giới hạn khi ghi (dải Ghi Word). Null = không giới hạn.</summary>
+    public double? Min { get; set; }
+    public double? Max { get; set; }
 
-    public string DisplayName => string.IsNullOrWhiteSpace(Description) ? Name : Description;
+    /// <summary>Cấp người dùng tối thiểu được ghi tag này.</summary>
+    public UserLevel WriteLevel { get; set; } = UserLevel.Operator;
+
+    /// <summary>Kiểu nút (chỉ dải Ghi Bit).</summary>
+    public ButtonMode ButtonMode { get; set; } = ButtonMode.Pulse;
+
+    [JsonIgnore] public string DisplayName => string.IsNullOrWhiteSpace(Description) ? Name : Description;
+    [JsonIgnore] public bool IsWritable => Range is RangeKind.WriteBit or RangeKind.WriteWord;
+    [JsonIgnore] public bool IsBitRange => Range is RangeKind.ReadBit or RangeKind.WriteBit;
+
+    /// <summary>Số điểm chiếm trong dải: 1 bit, hoặc 1–2 word.</summary>
+    [JsonIgnore] public int Length => IsBitRange ? 1 : DataType.WordLength();
+
+    public TagDefinition Clone() => (TagDefinition)MemberwiseClone();
 }
 
 public static class TagDataTypeExtensions

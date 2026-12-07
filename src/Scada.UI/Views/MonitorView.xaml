@@ -1,0 +1,185 @@
+<UserControl x:Class="Scada.UI.Views.MonitorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Scada.UI.ViewModels"
+             xmlns:core="clr-namespace:Scada.Core.Tags;assembly=Scada.Core"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:MonitorViewModel}">
+    <UserControl.Resources>
+        <!-- Thanh thông tin dải: địa chỉ, chu kỳ, thời gian đọc -->
+        <DataTemplate x:Key="RangeHeader" DataType="{x:Type vm:RangeInfoViewModel}">
+            <Border Style="{StaticResource InfoBox}" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Style="{StaticResource Lamp}" Fill="{Binding IsGood, Converter={StaticResource ConnBrush}}" Margin="0,0,10,0"/>
+                    <TextBlock Text="{Binding Title, StringFormat='Dải {0}:'}" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                    <TextBlock Text="{Binding RangeText}" FontFamily="Consolas" FontSize="15"/>
+                    <TextBlock Text="{Binding IntervalText}" Style="{StaticResource Caption}" Margin="24,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding ReadText}" Style="{StaticResource Caption}" Margin="24,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="LampCell" DataType="{x:Type vm:TagItemViewModel}">
+            <Ellipse Style="{StaticResource Lamp}" Width="13" Height="13" Fill="{Binding IsOn, Converter={StaticResource OnOffBrush}}"/>
+        </DataTemplate>
+
+        <Style x:Key="AlarmRow" TargetType="DataGridRow">
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsOn}" Value="True"/>
+                        <Condition Binding="{Binding Severity}" Value="{x:Static core:AlarmSeverity.Error}"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{StaticResource ErrorRowBrush}"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsOn}" Value="True"/>
+                        <Condition Binding="{Binding Severity}" Value="{x:Static core:AlarmSeverity.Warning}"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{StaticResource WarnRowBrush}"/>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel>
+            <TextBlock Text="Giám sát PLC" Style="{StaticResource PageTitle}"/>
+            <TextBlock Text="{Binding Device.Name, StringFormat=' – {0}'}" Style="{StaticResource PageTitle}" Foreground="{StaticResource SubTextBrush}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <TextBlock Text="Tìm:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox Width="280" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <TabControl Grid.Row="1">
+            <!-- ===== ĐỌC BIT ===== -->
+            <TabItem Header="ĐỌC ▸ Bit">
+                <DockPanel>
+                    <ContentControl DockPanel.Dock="Top" Content="{Binding ReadBitInfo}" ContentTemplate="{StaticResource RangeHeader}"/>
+                    <DataGrid ItemsSource="{Binding ReadBits}">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="" Width="34" CellTemplate="{StaticResource LampCell}"/>
+                            <DataGridTextColumn Header="Vị trí" Binding="{Binding OffsetText}" Width="70"/>
+                            <DataGridTextColumn Header="Địa chỉ" Binding="{Binding Address}" Width="90"/>
+                            <DataGridTextColumn Header="Tên" Binding="{Binding Name}" Width="170"/>
+                            <DataGridTextColumn Header="Giá trị" Binding="{Binding DisplayValue}" Width="80" FontWeight="Bold"/>
+                            <DataGridTextColumn Header="Mô tả" Binding="{Binding Description}" Width="*"/>
+                            <DataGridTextColumn Header="Nhóm" Binding="{Binding Group}" Width="130"/>
+                            <DataGridTextColumn Header="Cập nhật" Binding="{Binding TimeText}" Width="100"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ===== ĐỌC WORD ===== -->
+            <TabItem Header="ĐỌC ▸ Word">
+                <DockPanel>
+                    <ContentControl DockPanel.Dock="Top" Content="{Binding ReadWordInfo}" ContentTemplate="{StaticResource RangeHeader}"/>
+                    <DataGrid ItemsSource="{Binding ReadWords}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Vị trí" Binding="{Binding OffsetText}" Width="70"/>
+                            <DataGridTextColumn Header="Địa chỉ" Binding="{Binding Address}" Width="110"/>
+                            <DataGridTextColumn Header="Tên" Binding="{Binding Name}" Width="170"/>
+                            <DataGridTextColumn Header="Kiểu" Binding="{Binding DataType}" Width="70"/>
+                            <DataGridTextColumn Header="Giá trị" Binding="{Binding DisplayValue}" Width="110" FontWeight="Bold"/>
+                            <DataGridTextColumn Header="Đơn vị" Binding="{Binding Unit}" Width="70"/>
+                            <DataGridTextColumn Header="Mô tả" Binding="{Binding Description}" Width="*"/>
+                            <DataGridTextColumn Header="Nhóm" Binding="{Binding Group}" Width="130"/>
+                            <DataGridTextColumn Header="Cập nhật" Binding="{Binding TimeText}" Width="100"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ===== GHI BIT ===== -->
+            <TabItem Header="GHI ▸ Bit">
+                <DockPanel>
+                    <ContentControl DockPanel.Dock="Top" Content="{Binding WriteBitInfo}" ContentTemplate="{StaticResource RangeHeader}"/>
+                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                               Text="Đèn = giá trị đọc lại từ PLC. Nhấn nhả: PC ghi 1, PLC tự reset. Bật/tắt: bấm để đảo trạng thái."/>
+                    <DataGrid ItemsSource="{Binding WriteBits}" RowHeight="40">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="" Width="34" CellTemplate="{StaticResource LampCell}"/>
+                            <DataGridTextColumn Header="Vị trí" Binding="{Binding OffsetText}" Width="70"/>
+                            <DataGridTextColumn Header="Địa chỉ" Binding="{Binding Address}" Width="90"/>
+                            <DataGridTextColumn Header="Tên" Binding="{Binding Name}" Width="170"/>
+                            <DataGridTextColumn Header="Mô tả" Binding="{Binding Description}" Width="*"/>
+                            <DataGridTextColumn Header="Kiểu nút" Binding="{Binding ButtonModeText}" Width="90"/>
+                            <DataGridTextColumn Header="Quyền" Binding="{Binding WriteLevelText}" Width="90"/>
+                            <DataGridTemplateColumn Header="Điều khiển" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate DataType="{x:Type vm:TagItemViewModel}">
+                                        <Button Content="{Binding DisplayName}" MinHeight="30" Padding="10,2" Margin="2"
+                                                Style="{StaticResource AccentButton}"
+                                                Command="{Binding DataContext.PressCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ===== GHI WORD ===== -->
+            <TabItem Header="GHI ▸ Word">
+                <DockPanel>
+                    <ContentControl DockPanel.Dock="Top" Content="{Binding WriteWordInfo}" ContentTemplate="{StaticResource RangeHeader}"/>
+                    <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,10,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Tag chọn:" VerticalAlignment="Center" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="{Binding SelectedWord.DisplayName, FallbackValue='(chọn 1 dòng)'}" FontWeight="SemiBold"
+                                       MinWidth="160" Margin="8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding SelectedWord.Address}" Style="{StaticResource Caption}" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Giá trị mới:" VerticalAlignment="Center" Style="{StaticResource Caption}"/>
+                            <TextBox Width="130" Margin="8,0" Text="{Binding WriteValue, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding SelectedWord.Unit}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <Button Content="Ghi vào PLC" Style="{StaticResource AccentButton}" Command="{Binding WriteWordCommand}"/>
+                            <TextBlock Text="{Binding Status}" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <DataGrid ItemsSource="{Binding WriteWords}" SelectedItem="{Binding SelectedWord}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Vị trí" Binding="{Binding OffsetText}" Width="70"/>
+                            <DataGridTextColumn Header="Địa chỉ" Binding="{Binding Address}" Width="110"/>
+                            <DataGridTextColumn Header="Tên" Binding="{Binding Name}" Width="160"/>
+                            <DataGridTextColumn Header="Kiểu" Binding="{Binding DataType}" Width="70"/>
+                            <DataGridTextColumn Header="Giá trị PLC" Binding="{Binding DisplayValue}" Width="110" FontWeight="Bold"/>
+                            <DataGridTextColumn Header="Đơn vị" Binding="{Binding Unit}" Width="70"/>
+                            <DataGridTextColumn Header="Giới hạn" Binding="{Binding LimitText}" Width="110"/>
+                            <DataGridTextColumn Header="Quyền ghi" Binding="{Binding WriteLevelText}" Width="90"/>
+                            <DataGridTextColumn Header="Mô tả" Binding="{Binding Description}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ===== ALARM ===== -->
+            <TabItem Header="ALARM">
+                <DockPanel>
+                    <ContentControl DockPanel.Dock="Top" Content="{Binding AlarmInfo}" ContentTemplate="{StaticResource RangeHeader}"/>
+                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                               Text="Thêm / sửa / xóa alarm: Cài đặt → Danh sách Alarm (cần quyền Kỹ thuật)."/>
+                    <DataGrid ItemsSource="{Binding Alarms}" RowStyle="{StaticResource AlarmRow}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Số" Binding="{Binding No}" Width="60"/>
+                            <DataGridTextColumn Header="Địa chỉ" Binding="{Binding Address}" Width="100"/>
+                            <DataGridTextColumn Header="Nội dung" Binding="{Binding Text}" Width="*"/>
+                            <DataGridTextColumn Header="Mức độ" Binding="{Binding SeverityText}" Width="100"/>
+                            <DataGridTextColumn Header="Trạng thái" Binding="{Binding StateText}" Width="130" FontWeight="Bold"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

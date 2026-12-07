@@ -1,10 +1,11 @@
+using Scada.Core.Devices;
 using Scada.Core.Plc;
 
 namespace Scada.Devices.Simulation;
 
 /// <summary>
 /// PLC mô phỏng trong bộ nhớ: dùng để chạy thử và kiểm thử khi không có PLC thật.
-/// Khi bật demo, nó giả lập một máy sản xuất đơn giản (xem DemoTags).
+/// Khi bật demo, nó giả lập một máy sản xuất đơn giản (xem DemoDevice).
 /// </summary>
 public sealed class SimulatorPlc : IPlc
 {
@@ -16,14 +17,15 @@ public sealed class SimulatorPlc : IPlc
     private Timer? _timer;
     private bool _connected;
 
-    public SimulatorPlc(bool enableDemo = true)
+    /// <param name="demoConfig">Cấu hình PLC để chạy máy demo theo đúng dải địa chỉ. Null = không chạy demo.</param>
+    public SimulatorPlc(DeviceConfig? demoConfig = null)
     {
         foreach (var device in Enum.GetValues<PlcDeviceType>())
         {
             if (new PlcAddress(device, 0).IsBitDevice) _bits[device] = new bool[Size];
             else _words[device] = new short[Size];
         }
-        if (enableDemo) _demo = new DemoMachine(this);
+        if (demoConfig is not null) _demo = new DemoMachine(this, demoConfig);
     }
 
     public string Name => "PLC mô phỏng";
@@ -117,6 +119,17 @@ public sealed class SimulatorPlc : IPlc
     public void SetBit(string address, bool value) { lock (_lock) { var a = PlcAddress.Parse(address); _bits[a.Device][Index(a.Number)] = value; } }
     public short GetWord(string address) { lock (_lock) { var a = PlcAddress.Parse(address); return _words[a.Device][Index(a.Number)]; } }
     public void SetWord(string address, short value) { lock (_lock) { var a = PlcAddress.Parse(address); _words[a.Device][Index(a.Number)] = value; } }
+
+    /// <summary>Đặt 1 bit trong word (ví dụ W200.5).</summary>
+    public void SetWordBit(string address, int bit, bool value)
+    {
+        lock (_lock)
+        {
+            var a = PlcAddress.Parse(address);
+            ref short w = ref _words[a.Device][Index(a.Number)];
+            w = unchecked((short)(value ? (ushort)w | (1 << bit) : (ushort)w & ~(1 << bit)));
+        }
+    }
 
     public float GetFloat(string address)
     {

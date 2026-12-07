@@ -1,6 +1,8 @@
 using Microsoft.Data.Sqlite;
 using Scada.Core.Alarms;
 using Scada.Core.Config;
+using Scada.Core.Devices;
+using Scada.Core.History;
 using Scada.Core.Tags;
 using Scada.Data;
 using Scada.Devices.Simulation;
@@ -20,94 +22,119 @@ public sealed class DataTests : IDisposable
     }
 
     [Fact]
-    public void Excel_TagList_RoundTrip()
+    public void Excel_Device_RoundTrip()
     {
-        var path = Path.Combine(_dir, "tags.xlsx");
-        var tags = DemoTags.Create();
-        ExcelService.ExportTagList(path, tags);
+        var path = Path.Combine(_dir, "device.xlsx");
+        var device = DemoDevice.Create();
+        ExcelService.ExportDevice(path, device);
 
-        var result = ExcelService.ImportTagList(path);
+        var result = ExcelService.ImportDevice(path);
         Assert.Empty(result.Errors);
-        Assert.Equal(tags.Count, result.Tags.Count);
+        Assert.Equal(device.Tags.Count, result.Tags.Count);
+        Assert.Equal(device.Alarms.Count, result.Alarms.Count);
 
-        var temp = result.Tags.Single(t => t.Name == "Temperature");
+        var temp = result.Tags.Single(t => t.Name == "TempSet");
+        Assert.Equal(RangeKind.WriteWord, temp.Range);
+        Assert.Equal(12, temp.Offset);
         Assert.Equal(TagDataType.Float, temp.DataType);
-        Assert.Equal("°C", temp.Unit);
-        Assert.True(temp.LogHistory);
-        Assert.Equal(AlarmSeverity.Warning, result.Tags.Single(t => t.Name == "AlmLowPressure").AlarmSeverity);
-        Assert.Equal(0.01, result.Tags.Single(t => t.Name == "CycleTime").Scale, 6);
+        Assert.Equal(90.0, temp.Max!.Value);
+        Assert.Equal(Scada.Core.Security.UserLevel.Engineer, temp.WriteLevel);
+        Assert.Equal(ButtonMode.Toggle, result.Tags.Single(t => t.Name == "AutoSelect").ButtonMode);
+        Assert.Equal(AlarmSeverity.Warning, result.Alarms.Single(a => a.No == 1).Severity);
+
+        var copy = device.Clone();
+        copy.Tags = result.Tags;
+        copy.Alarms = result.Alarms;
+        Assert.Empty(DeviceValidator.Validate(copy));
     }
 
     [Fact]
-    public void Excel_Import_ReportsErrors()
+    public void Excel_Import_ReportsRowErrors()
     {
         var path = Path.Combine(_dir, "bad.xlsx");
-        ExcelService.ExportTagList(path,
-        [
-            new TagDefinition { Name = "A", Address = "D0" },
-            new TagDefinition { Name = "A", Address = "D1" },                               // trùng tên
-            new TagDefinition { Name = "B", Address = "ZZ9" },                              // sai địa chỉ
-            new TagDefinition { Name = "C", Address = "M0", DataType = TagDataType.Int16 }, // sai kiểu
-        ]);
-        var result = ExcelService.ImportTagList(path);
-        Assert.Single(result.Tags);
-        Assert.Equal(3, result.Errors.Count);
+        var device = DemoDevice.Create();
+        ExcelService.ExportDevice(path, device);
+        using (var wb = new ClosedXML.Excel.XLWorkbook(path))
+        {
+            var ws = wb.Worksheet("Tags");
+            ws.Cell(2, 2).Value = "Khong";      // Range sai
+            ws.Cell(3, 3).Value = "abc";        // Offset sai
+            wb.Save();
+        }
+        var result = ExcelService.ImportDevice(path);
+        Assert.Equal(2, result.Errors.Count);
     }
 
     [Fact]
-    public async Task Sqlite_SavesAlarmsAndTagLog()
+    public async Task Sqlite_AlarmsTagLogAudit()
     {
         var store = new SqliteHistoryStore(Path.Combine(_dir, "history.db"));
         await store.InitializeAsync();
+        await store.InitializeAsync(); // chạy lại không lỗi (nâng cấp cột)
 
-        var alarm = new AlarmRecord { TagName = "Door", Text = "Cửa mở", Severity = AlarmSeverity.Error, TimeOn = DateTime.Now };
+        var alarm = new AlarmRecord { TagName = "PLC1/A2", Source = "Máy 01", Text = "Cửa mở", Severity = AlarmSeverity.Error, TimeOn = DateTime.Now };
         await store.SaveAlarmAsync(alarm);
         alarm.TimeOff = DateTime.Now;
-        await store.SaveAlarmAsync(alarm); // cập nhật, không tạo dòng mới
+        alarm.AckTime = DateTime.Now;
+        alarm.AckUser = "minh";
+        await store.SaveAlarmAsync(alarm);
 
         var alarms = await store.GetAlarmsAsync(DateTime.Today, DateTime.Today.AddDays(1));
         Assert.Single(alarms);
-        Assert.NotNull(alarms[0].TimeOff);
-        Assert.Equal("Cửa mở", alarms[0].Text);
+        Assert.Equal("Máy 01", alarms[0].Source);
+        Assert.Equal("minh", alarms[0].AckUser);
 
-        await store.SaveTagSnapshotAsync(DateTime.Now, [("Temp", 45.5), ("Count", 10)]);
+        await store.SaveTagSnapshotAsync(DateTime.Now, [("PLC1.Temp", 45.5), ("PLC1.Count", 10)]);
         var log = await store.GetTagLogAsync(DateTime.Today, DateTime.Today.AddDays(1));
         Assert.Equal(2, log.Count);
 
-        var excel = Path.Combine(_dir, "log.xlsx");
-        ExcelService.ExportTagLog(excel, log);
+        await store.SaveAuditAsync(new AuditEntry(DateTime.Now, "admin", "Quản trị", "Đổi cài đặt", "Dải Đọc Word: W0 → W100"));
+        var audit = await store.GetAuditAsync(DateTime.Today, DateTime.Today.AddDays(1));
+        Assert.Single(audit);
+        Assert.Equal("Đổi cài đặt", audit[0].Action);
+
+        ExcelService.ExportTagLog(Path.Combine(_dir, "log.xlsx"), log);
         ExcelService.ExportAlarms(Path.Combine(_dir, "alarms.xlsx"), alarms);
-        Assert.True(File.Exists(excel));
+        ExcelService.ExportAudit(Path.Combine(_dir, "audit.xlsx"), audit);
     }
 
     [Fact]
-    public void Json_Options_RoundTrip()
+    public async Task Sqlite_UpgradesOldDatabase()
+    {
+        var path = Path.Combine(_dir, "old.db");
+        await using (var conn = new SqliteConnection($"Data Source={path}"))
+        {
+            await conn.OpenAsync();
+            var cmd = conn.CreateCommand();
+            cmd.CommandText = "CREATE TABLE alarms (id TEXT PRIMARY KEY, tag TEXT NOT NULL, text TEXT NOT NULL, severity TEXT NOT NULL, time_on TEXT NOT NULL, time_off TEXT NULL, ack_time TEXT NULL);";
+            await cmd.ExecuteNonQueryAsync();
+        }
+        var store = new SqliteHistoryStore(path);
+        await store.InitializeAsync();
+        await store.SaveAlarmAsync(new AlarmRecord { TagName = "x", Source = "S", Text = "t", TimeOn = DateTime.Now });
+        Assert.Single(await store.GetAlarmsAsync(DateTime.Today, DateTime.Today.AddDays(1)));
+    }
+
+    [Fact]
+    public void Json_DeviceConfig_RoundTrip()
+    {
+        var path = Path.Combine(_dir, "plcs.json");
+        JsonFile.Save(path, new List<DeviceConfig> { DemoDevice.Create() });
+        Assert.Contains("Dừng khẩn cấp", File.ReadAllText(path));
+        Assert.Contains("\"ReadWord\"", File.ReadAllText(path));
+        var loaded = JsonFile.Load<List<DeviceConfig>>(path);
+        Assert.Single(loaded);
+        Assert.Equal(DemoDevice.Create().Tags.Count, loaded[0].Tags.Count);
+        Assert.Empty(DeviceValidator.Validate(loaded[0]));
+    }
+
+    [Fact]
+    public void Json_Options_IgnoresOldFields()
     {
         var path = Path.Combine(_dir, "appsettings.json");
-        var options = new ScadaOptions { MachineName = "MÁY ÉP 02" };
-        options.Plc.IpAddress = "192.168.3.39";
-        JsonFile.Save(path, options);
-
-        Assert.Contains("MÁY ÉP 02", File.ReadAllText(path)); // giữ nguyên tiếng Việt
+        File.WriteAllText(path, """{ "MachineName": "MÁY ÉP 02", "Plc": { "IpAddress": "1.2.3.4" }, "PollIntervalMs": 200 }""");
         var loaded = JsonFile.Load<ScadaOptions>(path);
-        Assert.Equal("192.168.3.39", loaded.Plc.IpAddress);
-    }
-
-    [Fact]
-    public void Json_DemoTags_MatchConfigFile()
-    {
-        // config/tags.json trong dự án phải khớp DemoTags
-        var dir = AppContext.BaseDirectory;
-        string? file = null;
-        while (dir is not null && file is null)
-        {
-            var candidate = Path.Combine(dir, "config", "tags.json");
-            if (File.Exists(candidate) && File.Exists(Path.Combine(dir, "MinhScada.slnx"))) file = candidate;
-            dir = Path.GetDirectoryName(dir);
-        }
-        Assert.NotNull(file);
-        var fromFile = JsonFile.Load<List<TagDefinition>>(file!);
-        var demo = DemoTags.Create();
-        Assert.Equal(demo.Select(t => (t.Name, t.Address, t.DataType)), fromFile.Select(t => (t.Name, t.Address, t.DataType)));
+        Assert.Equal("MÁY ÉP 02", loaded.MachineName);
+        Assert.Equal(Scada.Core.Security.UserLevel.Operator, loaded.DefaultLevel);
     }
 }

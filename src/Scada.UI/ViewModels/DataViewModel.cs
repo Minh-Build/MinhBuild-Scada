@@ -3,42 +3,45 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using Scada.Core.Devices;
+using Scada.Core.Security;
 using Scada.Data;
-using Scada.UI.Services;
 using Serilog;
 
 namespace Scada.UI.ViewModels;
 
-/// <summary>Trang Dữ liệu: xuất lịch sử ra Excel, nhập/xuất danh sách tag.</summary>
+/// <summary>Trang Dữ liệu: xuất lịch sử ra Excel; nhập/xuất danh sách tag + alarm của PLC bằng Excel.</summary>
 public sealed class DataViewModel : ObservableObject
 {
     private const string ExcelFilter = "Excel (*.xlsx)|*.xlsx";
-    private readonly AppHost _host;
+    private readonly MainViewModel _main;
     private DateTime _from = DateTime.Today;
     private DateTime _to = DateTime.Today;
     private string _status = "";
     private bool _busy;
 
-    public DataViewModel(AppHost host)
+    public DataViewModel(MainViewModel main)
     {
-        _host = host;
-        ExportAlarmsCommand = new AsyncRelayCommand(ExportAlarmsAsync, () => !Busy);
-        ExportTagLogCommand = new AsyncRelayCommand(ExportTagLogAsync, () => !Busy);
-        ExportTagListCommand = new AsyncRelayCommand(ExportTagListAsync, () => !Busy);
-        ImportTagListCommand = new AsyncRelayCommand(ImportTagListAsync, () => !Busy);
-        OpenDataFolderCommand = new RelayCommand(() => OpenFolder(_host.DataDir));
+        _main = main;
+        ExportAlarmsCommand = new AsyncRelayCommand(() => RunAsync(ExportAlarmsAsync), () => !Busy);
+        ExportTagLogCommand = new AsyncRelayCommand(() => RunAsync(ExportTagLogAsync), () => !Busy);
+        ExportDeviceCommand = new AsyncRelayCommand(() => RunAsync(ExportDeviceAsync), () => !Busy);
+        ImportDeviceCommand = new AsyncRelayCommand(() => RunAsync(ImportDeviceAsync), () => !Busy);
+        OpenDataFolderCommand = new RelayCommand(() => OpenFolder(_main.Host.DataDir));
     }
 
     public AsyncRelayCommand ExportAlarmsCommand { get; }
     public AsyncRelayCommand ExportTagLogCommand { get; }
-    public AsyncRelayCommand ExportTagListCommand { get; }
-    public AsyncRelayCommand ImportTagListCommand { get; }
+    public AsyncRelayCommand ExportDeviceCommand { get; }
+    public AsyncRelayCommand ImportDeviceCommand { get; }
     public RelayCommand OpenDataFolderCommand { get; }
 
     public DateTime From { get => _from; set => SetProperty(ref _from, value); }
     public DateTime To { get => _to; set => SetProperty(ref _to, value); }
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
-    public string DatabasePath => _host.HistoryStore.DatabasePath;
+    public string DatabasePath => _main.Host.HistoryStore.DatabasePath;
+    public string DeviceName => _main.SelectedDevice?.Name ?? "(chưa chọn PLC)";
+    public bool CanImport => _main.Can(Permissions.EditTags);
 
     public bool Busy
     {
@@ -48,65 +51,89 @@ public sealed class DataViewModel : ObservableObject
             if (!SetProperty(ref _busy, value)) return;
             ExportAlarmsCommand.NotifyCanExecuteChanged();
             ExportTagLogCommand.NotifyCanExecuteChanged();
-            ExportTagListCommand.NotifyCanExecuteChanged();
-            ImportTagListCommand.NotifyCanExecuteChanged();
+            ExportDeviceCommand.NotifyCanExecuteChanged();
+            ImportDeviceCommand.NotifyCanExecuteChanged();
         }
     }
 
-    private Task ExportAlarmsAsync() => RunAsync(async () =>
+    public void OnSessionChanged() => OnPropertyChanged(nameof(CanImport));
+
+    private async Task ExportAlarmsAsync()
     {
+        if (!_main.Demand(Permissions.ExportExcel, "xuất Excel")) return;
         var path = AskSavePath($"Alarm_{From:yyyyMMdd}-{To:yyyyMMdd}.xlsx");
         if (path is null) return;
-        var list = await _host.HistoryStore.GetAlarmsAsync(From.Date, To.Date.AddDays(1));
+        var list = await _main.Host.HistoryStore.GetAlarmsAsync(From.Date, To.Date.AddDays(1));
         await Task.Run(() => ExcelService.ExportAlarms(path, list));
         Status = $"Đã xuất {list.Count} alarm → {path}";
-    });
+    }
 
-    private Task ExportTagLogAsync() => RunAsync(async () =>
+    private async Task ExportTagLogAsync()
     {
+        if (!_main.Demand(Permissions.ExportExcel, "xuất Excel")) return;
         var path = AskSavePath($"DuLieu_{From:yyyyMMdd}-{To:yyyyMMdd}.xlsx");
         if (path is null) return;
-        var rows = await _host.HistoryStore.GetTagLogAsync(From.Date, To.Date.AddDays(1));
+        var rows = await _main.Host.HistoryStore.GetTagLogAsync(From.Date, To.Date.AddDays(1));
         await Task.Run(() => ExcelService.ExportTagLog(path, rows));
         Status = $"Đã xuất {rows.Count} giá trị → {path}";
-    });
+    }
 
-    private Task ExportTagListAsync() => RunAsync(async () =>
+    private async Task ExportDeviceAsync()
     {
-        var path = AskSavePath($"DanhSachTag_{DateTime.Now:yyyyMMdd}.xlsx");
+        if (!_main.Demand(Permissions.ExportExcel, "xuất Excel")) return;
+        var device = CurrentConfig();
+        if (device is null) return;
+        var path = AskSavePath($"Tag_Alarm_{device.Id}_{DateTime.Now:yyyyMMdd}.xlsx");
         if (path is null) return;
-        await Task.Run(() => ExcelService.ExportTagList(path, _host.TagDefinitions));
-        Status = $"Đã xuất {_host.TagDefinitions.Count} tag → {path}";
-    });
+        await Task.Run(() => ExcelService.ExportDevice(path, device));
+        Status = $"Đã xuất {device.Tags.Count} tag, {device.Alarms.Count} alarm của {device.Name} → {path}";
+    }
 
-    private Task ImportTagListAsync() => RunAsync(async () =>
+    private async Task ImportDeviceAsync()
     {
-        var dlg = new OpenFileDialog { Filter = ExcelFilter, Title = "Chọn file danh sách tag" };
+        if (!_main.Demand(Permissions.EditTags, "nhập danh sách tag")) return;
+        var current = CurrentConfig();
+        if (current is null) return;
+        var dlg = new OpenFileDialog { Filter = ExcelFilter, Title = $"Chọn file tag + alarm cho {current.Name}" };
         if (dlg.ShowDialog() != true) return;
 
-        var result = await Task.Run(() => ExcelService.ImportTagList(dlg.FileName, _host.Options.Plc.XYOctal));
-        if (result.Errors.Count > 0)
+        var result = await Task.Run(() => ExcelService.ImportDevice(dlg.FileName));
+        var updated = current.Clone();
+        updated.Tags = result.Tags;
+        updated.Alarms = result.Alarms;
+        var errors = result.Errors.Concat(DeviceValidator.Validate(updated)).ToList();
+        if (errors.Count > 0)
         {
-            var shown = string.Join("\n", result.Errors.Take(20));
-            if (result.Errors.Count > 20) shown += $"\n... và {result.Errors.Count - 20} lỗi khác";
-            MessageBox.Show($"File có {result.Errors.Count} lỗi, chưa nhập:\n\n{shown}", "Lỗi danh sách tag",
+            var shown = string.Join("\n", errors.Take(20));
+            if (errors.Count > 20) shown += $"\n... và {errors.Count - 20} lỗi khác";
+            MessageBox.Show($"File có {errors.Count} lỗi, chưa nhập:\n\n{shown}", "Lỗi danh sách tag",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
-            Status = $"Nhập thất bại: {result.Errors.Count} lỗi";
+            Status = $"Nhập thất bại: {errors.Count} lỗi";
             return;
         }
 
         var confirm = MessageBox.Show(
-            $"Nhập {result.Tags.Count} tag, thay thế danh sách hiện tại ({_host.TagDefinitions.Count} tag)?\n" +
-            "File cũ sẽ được sao lưu. Cần khởi động lại phần mềm để áp dụng.",
+            $"{current.Name}: thay {current.Tags.Count} tag / {current.Alarms.Count} alarm hiện tại bằng " +
+            $"{updated.Tags.Count} tag / {updated.Alarms.Count} alarm từ file?\nÁp dụng ngay sau khi xác nhận.",
             "Xác nhận nhập tag", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
 
-        if (File.Exists(AppHost.TagsPath))
-            File.Copy(AppHost.TagsPath, Path.Combine(AppHost.ConfigDir, $"tags.backup_{DateTime.Now:yyyyMMdd_HHmmss}.json"));
-        JsonFile.Save(AppHost.TagsPath, result.Tags);
-        Log.Information("Đã nhập {Count} tag từ {File}", result.Tags.Count, dlg.FileName);
-        Status = $"Đã nhập {result.Tags.Count} tag. Khởi động lại phần mềm để áp dụng.";
-    });
+        var all = _main.Host.DeviceConfigs.Select(d => d.Id == current.Id ? updated : d.Clone()).ToList();
+        await _main.Host.ApplyDevicesAsync(all);
+        _main.BuildDevices();
+        await _main.Host.Audit.LogAsync("Nhập tag từ Excel",
+            $"[{current.Name}] {updated.Tags.Count} tag, {updated.Alarms.Count} alarm từ {Path.GetFileName(dlg.FileName)}");
+        Status = $"Đã nhập và áp dụng {updated.Tags.Count} tag, {updated.Alarms.Count} alarm cho {current.Name}";
+    }
+
+    private DeviceConfig? CurrentConfig()
+    {
+        var id = _main.SelectedDevice?.Id;
+        var config = _main.Host.DeviceConfigs.FirstOrDefault(d => d.Id == id);
+        if (config is null) Status = "Chọn PLC ở thanh trên trước";
+        OnPropertyChanged(nameof(DeviceName));
+        return config;
+    }
 
     private async Task RunAsync(Func<Task> action)
     {

@@ -1,13 +1,15 @@
 using System.Globalization;
 using ClosedXML.Excel;
 using Scada.Core.Alarms;
+using Scada.Core.Devices;
+using Scada.Core.Security;
 using Scada.Core.History;
 using Scada.Core.Plc;
 using Scada.Core.Tags;
 
 namespace Scada.Data;
 
-public sealed record TagImportResult(List<TagDefinition> Tags, List<string> Errors);
+public sealed record DeviceImportResult(List<TagDefinition> Tags, List<AlarmDefinition> Alarms, List<string> Errors);
 
 /// <summary>Nhập/xuất Excel (.xlsx) bằng ClosedXML. Không cần cài Microsoft Excel.</summary>
 public static class ExcelService
@@ -16,134 +18,191 @@ public static class ExcelService
 
     private static readonly string[] TagColumns =
     [
-        "Name", "Address", "DataType", "Unit", "Scale", "Description", "Group",
-        "Writable", "Dashboard", "Log", "IsAlarm", "AlarmSeverity", "Decimals",
+        "Name", "Range", "Offset", "DataType", "Unit", "Scale", "Decimals", "Description", "Group",
+        "Dashboard", "Log", "Min", "Max", "WriteLevel", "ButtonMode", "Address",
     ];
 
-    // ---------------- Danh sách tag ----------------
+    private static readonly string[] AlarmColumns = ["No", "Text", "Severity", "Address"];
 
-    public static void ExportTagList(string path, IEnumerable<TagDefinition> tags)
+    // ---------------- Danh sách tag + alarm của 1 PLC ----------------
+
+    public static void ExportDevice(string path, DeviceConfig device)
     {
         using var wb = new XLWorkbook();
+
         var ws = wb.Worksheets.Add("Tags");
         WriteHeader(ws, TagColumns);
-
         int row = 2;
-        foreach (var t in tags)
+        foreach (var t in device.Tags.OrderBy(t => t.Range).ThenBy(t => t.Offset))
         {
-            ws.Cell(row, 1).Value = t.Name;
-            ws.Cell(row, 2).Value = t.Address;
-            ws.Cell(row, 3).Value = t.DataType.ToString();
-            ws.Cell(row, 4).Value = t.Unit;
-            ws.Cell(row, 5).Value = t.Scale;
-            ws.Cell(row, 6).Value = t.Description;
-            ws.Cell(row, 7).Value = t.Group;
-            ws.Cell(row, 8).Value = t.Writable;
-            ws.Cell(row, 9).Value = t.ShowOnDashboard;
-            ws.Cell(row, 10).Value = t.LogHistory;
-            ws.Cell(row, 11).Value = t.IsAlarm;
-            ws.Cell(row, 12).Value = t.AlarmSeverity.ToString();
-            if (t.Decimals >= 0) ws.Cell(row, 13).Value = t.Decimals;
+            int c = 1;
+            ws.Cell(row, c++).Value = t.Name;
+            ws.Cell(row, c++).Value = t.Range.ToString();
+            ws.Cell(row, c++).Value = t.Offset;
+            ws.Cell(row, c++).Value = t.DataType.ToString();
+            ws.Cell(row, c++).Value = t.Unit;
+            ws.Cell(row, c++).Value = t.Scale;
+            if (t.Decimals >= 0) ws.Cell(row, c).Value = t.Decimals;
+            c++;
+            ws.Cell(row, c++).Value = t.Description;
+            ws.Cell(row, c++).Value = t.Group;
+            ws.Cell(row, c++).Value = t.ShowOnDashboard;
+            ws.Cell(row, c++).Value = t.LogHistory;
+            if (t.Min is { } min) ws.Cell(row, c).Value = min;
+            c++;
+            if (t.Max is { } max) ws.Cell(row, c).Value = max;
+            c++;
+            ws.Cell(row, c++).Value = t.WriteLevel.ToString();
+            ws.Cell(row, c++).Value = t.ButtonMode.ToString();
+            ws.Cell(row, c).Value = PlcAddress.TryParse(device.GetRange(t.Range).Start, out var start)
+                ? RangeMath.TagAddress(start, t) : "";
             row++;
         }
+        ws.Columns().AdjustToContents();
 
-        // Sheet hướng dẫn
+        var wa = wb.Worksheets.Add("Alarms");
+        WriteHeader(wa, AlarmColumns);
+        row = 2;
+        PlcAddress.TryParse(device.Alarm.Start, out var alarmStart);
+        foreach (var a in device.Alarms.OrderBy(a => a.No))
+        {
+            wa.Cell(row, 1).Value = a.No;
+            wa.Cell(row, 2).Value = a.Text;
+            wa.Cell(row, 3).Value = a.Severity.ToString();
+            wa.Cell(row, 4).Value = RangeMath.AlarmAddress(alarmStart, a.No);
+            row++;
+        }
+        wa.Columns().AdjustToContents();
+
         var help = wb.Worksheets.Add("HuongDan");
         string[] lines =
         [
-            "Name: tên tag, duy nhất, không dấu (vd: CountOK)",
-            "Address: địa chỉ PLC (vd: D100, M10, X1F)",
-            "DataType: Bool / Int16 / Int32 / Float",
-            "Scale: hệ số nhân (vd 0.01 = 2 số lẻ), mặc định 1",
-            "Writable / Dashboard / Log / IsAlarm: TRUE hoặc FALSE",
-            "AlarmSeverity: Info / Warning / Error",
-            "Decimals: số chữ số lẻ khi hiển thị, để trống = tự động",
+            $"PLC: {device.Name} ({device.Id})",
+            $"Dải: Đọc Bit {device.ReadBit.Start}, Ghi Bit {device.WriteBit.Start}, Đọc Word {device.ReadWord.Start}, Ghi Word {device.WriteWord.Start}, Alarm {device.Alarm.Start}",
+            "Range: ReadBit / WriteBit / ReadWord / WriteWord",
+            "Offset: vị trí trong dải, tính từ 0 (dải Bit: số bit; dải Word: số word)",
+            "DataType: Bool (dải Bit) / Int16 / Int32 / Float (dải Word; Int32, Float chiếm 2 word)",
+            "Scale: hệ số nhân (0.01 = 2 số lẻ). Decimals: số lẻ hiển thị, trống = tự động",
+            "Dashboard / Log: TRUE hoặc FALSE",
+            "Min / Max: giới hạn khi ghi (dải Ghi Word), trống = không giới hạn",
+            "WriteLevel: Operator / Engineer / Admin. ButtonMode: Pulse (nhấn nhả) / Toggle (bật tắt)",
+            "Cột Address chỉ để xem, không cần nhập",
+            "Sheet Alarms: No (số alarm, từ 0), Text (nội dung, bắt buộc), Severity: Info / Warning / Error",
         ];
         for (int i = 0; i < lines.Length; i++) help.Cell(i + 1, 1).Value = lines[i];
-        help.Column(1).Width = 70;
+        help.Column(1).Width = 100;
 
-        ws.Columns().AdjustToContents();
         wb.SaveAs(path);
     }
 
-    public static TagImportResult ImportTagList(string path, bool xyOctal = false)
+    public static DeviceImportResult ImportDevice(string path)
     {
         var tags = new List<TagDefinition>();
+        var alarms = new List<AlarmDefinition>();
         var errors = new List<string>();
 
         using var wb = new XLWorkbook(path);
-        var ws = wb.Worksheets.First();
+        if (wb.Worksheets.TryGetWorksheet("Tags", out var ws)) ImportTags(ws, tags, errors);
+        else errors.Add("Không có sheet 'Tags'");
+        if (wb.Worksheets.TryGetWorksheet("Alarms", out var wa)) ImportAlarms(wa, alarms, errors);
+        else errors.Add("Không có sheet 'Alarms'");
 
-        var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var header = ws.Row(1);
-        int lastColumn = ws.LastColumnUsed()?.ColumnNumber() ?? 0;
-        for (int c = 1; c <= lastColumn; c++)
+        return new DeviceImportResult(tags, alarms, errors);
+    }
+
+    private static void ImportTags(IXLWorksheet ws, List<TagDefinition> tags, List<string> errors)
+    {
+        var columns = ReadHeader(ws);
+        if (!columns.ContainsKey("Name") || !columns.ContainsKey("Range") || !columns.ContainsKey("Offset"))
         {
-            var name = header.Cell(c).GetString().Trim();
-            if (name.Length > 0) columns[name] = c;
+            errors.Add("Sheet Tags: dòng 1 phải có cột 'Name', 'Range', 'Offset'");
+            return;
         }
-        if (!columns.ContainsKey("Name") || !columns.ContainsKey("Address"))
-        {
-            errors.Add("Dòng 1 phải có cột 'Name' và 'Address'");
-            return new TagImportResult(tags, errors);
-        }
+        string Text(IXLRow r, string column) => columns.TryGetValue(column, out var c) ? r.Cell(c).GetString().Trim() : "";
 
-        string Text(IXLRow r, string column) =>
-            columns.TryGetValue(column, out var c) ? r.Cell(c).GetString().Trim() : "";
-
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int lastRow = ws.LastRowUsed()?.RowNumber() ?? 1;
         for (int rowNo = 2; rowNo <= lastRow; rowNo++)
         {
             var r = ws.Row(rowNo);
             var name = Text(r, "Name");
-            var address = Text(r, "Address");
-            if (name.Length == 0 && address.Length == 0) continue;
+            if (name.Length == 0 && Text(r, "Offset").Length == 0) continue;
+            string where = $"Tags dòng {rowNo}";
 
-            string where = $"Dòng {rowNo}";
-            if (name.Length == 0) { errors.Add($"{where}: thiếu Name"); continue; }
-            if (!names.Add(name)) { errors.Add($"{where}: tên '{name}' bị trùng"); continue; }
-            if (!PlcAddress.TryParse(address, out var plcAddress, xyOctal)) { errors.Add($"{where}: địa chỉ '{address}' không hợp lệ"); continue; }
+            if (!Enum.TryParse<RangeKind>(Text(r, "Range"), true, out var range) || range == RangeKind.Alarm)
+            { errors.Add($"{where}: Range '{Text(r, "Range")}' không hợp lệ"); continue; }
+            if (!int.TryParse(Text(r, "Offset"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int offset))
+            { errors.Add($"{where}: Offset '{Text(r, "Offset")}' không phải số"); continue; }
 
             var typeText = Text(r, "DataType");
             TagDataType type;
-            if (typeText.Length == 0) type = plcAddress.IsBitDevice ? TagDataType.Bool : TagDataType.Int16;
+            if (typeText.Length == 0) type = RangeMath.IsBitRange(range) ? TagDataType.Bool : TagDataType.Int16;
             else if (!Enum.TryParse(typeText, true, out type)) { errors.Add($"{where}: DataType '{typeText}' không hợp lệ"); continue; }
-            if (plcAddress.IsBitDevice && type != TagDataType.Bool) { errors.Add($"{where}: vùng bit {address} chỉ dùng kiểu Bool"); continue; }
 
             double scale = 1;
             var scaleText = Text(r, "Scale");
             if (scaleText.Length > 0 && !TryParseDouble(scaleText, out scale)) { errors.Add($"{where}: Scale '{scaleText}' không hợp lệ"); continue; }
-            if (scale == 0) { errors.Add($"{where}: Scale không được bằng 0"); continue; }
-
-            var severityText = Text(r, "AlarmSeverity");
-            var severity = AlarmSeverity.Error;
-            if (severityText.Length > 0 && !Enum.TryParse(severityText, true, out severity)) { errors.Add($"{where}: AlarmSeverity '{severityText}' không hợp lệ"); continue; }
 
             int decimals = -1;
-            var decimalsText = Text(r, "Decimals");
-            if (decimalsText.Length > 0 && (!int.TryParse(decimalsText, NumberStyles.Integer, CultureInfo.InvariantCulture, out decimals) || decimals is < 0 or > 6))
-            { errors.Add($"{where}: Decimals '{decimalsText}' phải từ 0 đến 6"); continue; }
+            var decText = Text(r, "Decimals");
+            if (decText.Length > 0 && (!int.TryParse(decText, out decimals) || decimals is < 0 or > 6))
+            { errors.Add($"{where}: Decimals phải từ 0 đến 6"); continue; }
+
+            double? min = null, max = null;
+            if (Text(r, "Min") is { Length: > 0 } minText) { if (TryParseDouble(minText, out var v)) min = v; else { errors.Add($"{where}: Min không hợp lệ"); continue; } }
+            if (Text(r, "Max") is { Length: > 0 } maxText) { if (TryParseDouble(maxText, out var v)) max = v; else { errors.Add($"{where}: Max không hợp lệ"); continue; } }
+
+            var level = UserLevel.Operator;
+            if (Text(r, "WriteLevel") is { Length: > 0 } lv && !Enum.TryParse(lv, true, out level)) { errors.Add($"{where}: WriteLevel '{lv}' không hợp lệ"); continue; }
+            var mode = ButtonMode.Pulse;
+            if (Text(r, "ButtonMode") is { Length: > 0 } bm && !Enum.TryParse(bm, true, out mode)) { errors.Add($"{where}: ButtonMode '{bm}' không hợp lệ"); continue; }
 
             tags.Add(new TagDefinition
             {
-                Name = name,
-                Address = address.ToUpperInvariant(),
-                DataType = type,
-                Unit = Text(r, "Unit"),
-                Scale = scale,
-                Description = Text(r, "Description"),
-                Group = Text(r, "Group"),
-                Writable = ParseBool(Text(r, "Writable")),
-                ShowOnDashboard = ParseBool(Text(r, "Dashboard")),
-                LogHistory = ParseBool(Text(r, "Log")),
-                IsAlarm = ParseBool(Text(r, "IsAlarm")),
-                AlarmSeverity = severity,
-                Decimals = decimals,
+                Name = name, Range = range, Offset = offset, DataType = type,
+                Unit = Text(r, "Unit"), Scale = scale, Decimals = decimals,
+                Description = Text(r, "Description"), Group = Text(r, "Group"),
+                ShowOnDashboard = ParseBool(Text(r, "Dashboard")), LogHistory = ParseBool(Text(r, "Log")),
+                Min = min, Max = max, WriteLevel = level, ButtonMode = mode,
             });
         }
+    }
 
-        return new TagImportResult(tags, errors);
+    private static void ImportAlarms(IXLWorksheet ws, List<AlarmDefinition> alarms, List<string> errors)
+    {
+        var columns = ReadHeader(ws);
+        if (!columns.ContainsKey("No") || !columns.ContainsKey("Text"))
+        {
+            errors.Add("Sheet Alarms: dòng 1 phải có cột 'No', 'Text'");
+            return;
+        }
+        string Text(IXLRow r, string column) => columns.TryGetValue(column, out var c) ? r.Cell(c).GetString().Trim() : "";
+
+        int lastRow = ws.LastRowUsed()?.RowNumber() ?? 1;
+        for (int rowNo = 2; rowNo <= lastRow; rowNo++)
+        {
+            var r = ws.Row(rowNo);
+            var noText = Text(r, "No");
+            var text = Text(r, "Text");
+            if (noText.Length == 0 && text.Length == 0) continue;
+            string where = $"Alarms dòng {rowNo}";
+            if (!int.TryParse(noText, out int no)) { errors.Add($"{where}: No '{noText}' không phải số"); continue; }
+            var severity = AlarmSeverity.Error;
+            if (Text(r, "Severity") is { Length: > 0 } sv && !Enum.TryParse(sv, true, out severity))
+            { errors.Add($"{where}: Severity '{sv}' không hợp lệ"); continue; }
+            alarms.Add(new AlarmDefinition { No = no, Text = text, Severity = severity });
+        }
+    }
+
+    private static Dictionary<string, int> ReadHeader(IXLWorksheet ws)
+    {
+        var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        int lastColumn = ws.LastColumnUsed()?.ColumnNumber() ?? 0;
+        for (int c = 1; c <= lastColumn; c++)
+        {
+            var name = ws.Row(1).Cell(c).GetString().Trim();
+            if (name.Length > 0) columns[name] = c;
+        }
+        return columns;
     }
 
     // ---------------- Lịch sử ----------------
@@ -152,7 +211,7 @@ public static class ExcelService
     {
         using var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add("Alarm");
-        WriteHeader(ws, ["Bắt đầu", "Kết thúc", "Thời gian (s)", "Mức độ", "Nội dung", "Tag", "Xác nhận lúc"]);
+        WriteHeader(ws, ["Bắt đầu", "Kết thúc", "Thời gian (s)", "Mức độ", "PLC", "Nội dung", "Mã", "Xác nhận lúc", "Người xác nhận"]);
 
         int row = 2;
         foreach (var a in alarms)
@@ -164,14 +223,16 @@ public static class ExcelService
                 ws.Cell(row, 3).Value = Math.Round((off - a.TimeOn).TotalSeconds, 1);
             }
             ws.Cell(row, 4).Value = a.Severity.ToString();
-            ws.Cell(row, 5).Value = a.Text;
-            ws.Cell(row, 6).Value = a.TagName;
-            if (a.AckTime is { } ack) ws.Cell(row, 7).Value = ack;
+            ws.Cell(row, 5).Value = a.Source;
+            ws.Cell(row, 6).Value = a.Text;
+            ws.Cell(row, 7).Value = a.TagName;
+            if (a.AckTime is { } ack) ws.Cell(row, 8).Value = ack;
+            ws.Cell(row, 9).Value = a.AckUser;
             row++;
         }
 
         ws.Columns(1, 2).Style.DateFormat.Format = DateTimeFormat;
-        ws.Column(7).Style.DateFormat.Format = DateTimeFormat;
+        ws.Column(8).Style.DateFormat.Format = DateTimeFormat;
         ws.Columns().AdjustToContents();
         wb.SaveAs(path);
     }
@@ -202,6 +263,26 @@ public static class ExcelService
         ws.Column(1).Style.DateFormat.Format = DateTimeFormat;
         ws.Column(1).Width = 21;
         for (int c = 2; c <= tagNames.Count + 1; c++) ws.Column(c).Width = 14;
+        wb.SaveAs(path);
+    }
+
+    public static void ExportAudit(string path, IEnumerable<AuditEntry> entries)
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.Worksheets.Add("NhatKy");
+        WriteHeader(ws, ["Thời gian", "Người dùng", "Cấp", "Thao tác", "Chi tiết"]);
+        int row = 2;
+        foreach (var e in entries)
+        {
+            ws.Cell(row, 1).Value = e.Time;
+            ws.Cell(row, 2).Value = e.User;
+            ws.Cell(row, 3).Value = e.Level;
+            ws.Cell(row, 4).Value = e.Action;
+            ws.Cell(row, 5).Value = e.Detail;
+            row++;
+        }
+        ws.Column(1).Style.DateFormat.Format = DateTimeFormat;
+        ws.Columns().AdjustToContents();
         wb.SaveAs(path);
     }
 

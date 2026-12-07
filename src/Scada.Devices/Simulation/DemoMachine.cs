@@ -1,11 +1,17 @@
+using Scada.Core.Devices;
+using Scada.Core.Plc;
+using Scada.Core.Tags;
+
 namespace Scada.Devices.Simulation;
 
 /// <summary>
-/// Giả lập một máy sản xuất để chạy thử giao diện. Địa chỉ khớp với DemoTags / config/tags.json.
+/// Giả lập một máy sản xuất để chạy thử. Tìm tag theo TÊN (Running, CountOK...) và tính địa chỉ từ dải,
+/// nên vẫn chạy đúng khi người dùng đổi địa chỉ đầu dải.
 /// </summary>
 internal sealed class DemoMachine
 {
     private readonly SimulatorPlc _plc;
+    private readonly DeviceConfig _cfg;
     private readonly Random _random = new();
     private readonly object _lock = new();
     private double _cycleElapsed;
@@ -13,15 +19,18 @@ internal sealed class DemoMachine
     private double _pressureDipLeft;
     private double _servoFaultLeft;
 
-    public DemoMachine(SimulatorPlc plc)
+    public DemoMachine(SimulatorPlc plc, DeviceConfig cfg)
     {
         _plc = plc;
-        _plc.SetBit("M0", true);     // đang chạy
-        _plc.SetBit("M1", true);     // chế độ Auto
-        _plc.SetWord("D10", 250);    // cycle time 2.50 s
-        _plc.SetWord("D30", 55);     // áp suất 0.55 MPa
-        _plc.SetWord("D100", 120);   // tốc độ đặt
-        _plc.SetFloat("D20", 30f);   // nhiệt độ
+        _cfg = cfg;
+        SetBit("Running", true);
+        SetBit("AutoMode", true);
+        SetBit("AutoSelect", true);
+        SetWord("CycleTime", 250);
+        SetWord("Pressure", 55);
+        SetWord("SpeedSet", 120);
+        SetFloat("Temperature", 30f);
+        SetFloat("TempSet", 55f);
     }
 
     public void Tick(double dt)
@@ -35,49 +44,78 @@ internal sealed class DemoMachine
 
     private void Step(double dt)
     {
-        // Nút bấm (PC set, PLC tự reset)
-        if (_plc.GetBit("M100")) { _plc.SetBit("M0", true); _plc.SetBit("M100", false); }
-        if (_plc.GetBit("M101")) { _plc.SetBit("M0", false); _plc.SetBit("M101", false); }
-        if (_plc.GetBit("M102"))
+        // Nút nhấn: PLC xử lý rồi tự reset
+        if (GetBit("BtnStart")) { SetBit("Running", true); SetBit("BtnStart", false); }
+        if (GetBit("BtnStop")) { SetBit("Running", false); SetBit("BtnStop", false); }
+        if (GetBit("BtnResetCount"))
         {
-            _plc.SetWord("D0", 0); _plc.SetWord("D1", 0); _plc.SetWord("D2", 0);
-            _plc.SetBit("M102", false);
+            SetWord("CountTotal", 0); SetWord("CountOK", 0); SetWord("CountNG", 0);
+            SetBit("BtnResetCount", false);
         }
+        SetBit("AutoMode", GetBit("AutoSelect"));
 
-        // Dừng khẩn / lỗi servo làm máy dừng
-        if (_plc.GetBit("M500") || _plc.GetBit("M503")) _plc.SetBit("M0", false);
-        bool running = _plc.GetBit("M0");
+        // Dừng khẩn (alarm 0) / lỗi servo (alarm 3) làm máy dừng
+        if (GetAlarm(0) || GetAlarm(3)) SetBit("Running", false);
+        bool running = GetBit("Running");
 
-        // Chu kỳ sản xuất
         if (running)
         {
             _cycleElapsed += dt;
-            double cycle = Math.Max(0.5, _plc.GetWord("D10") * 0.01);
+            double cycle = Math.Max(0.5, GetWord("CycleTime") * 0.01);
             if (_cycleElapsed >= cycle)
             {
                 _cycleElapsed = 0;
-                _plc.SetWord("D0", unchecked((short)(_plc.GetWord("D0") + 1)));
-                if (_random.NextDouble() < 0.97) _plc.SetWord("D1", unchecked((short)(_plc.GetWord("D1") + 1)));
-                else _plc.SetWord("D2", unchecked((short)(_plc.GetWord("D2") + 1)));
-                _plc.SetWord("D10", (short)_random.Next(230, 271));
+                SetWord("CountTotal", unchecked((short)(GetWord("CountTotal") + 1)));
+                if (_random.NextDouble() < 0.97) SetWord("CountOK", unchecked((short)(GetWord("CountOK") + 1)));
+                else SetWord("CountNG", unchecked((short)(GetWord("CountNG") + 1)));
+                SetWord("CycleTime", (short)_random.Next(230, 271));
             }
         }
 
-        // Nhiệt độ: chạy thì nóng dần đến ~55°C, dừng thì nguội về ~30°C
-        double target = running ? 55 : 30;
+        double target = running ? Math.Clamp(GetFloat("TempSet"), 20, 90) : 30;
         _temperature += (target - _temperature) * 0.01 + (_random.NextDouble() - 0.5) * 0.2;
-        _plc.SetFloat("D20", (float)_temperature);
+        SetFloat("Temperature", (float)_temperature);
+        SetAlarm(4, _temperature > target + 8);
 
-        // Áp suất khí: thỉnh thoảng tụt áp
         if (_pressureDipLeft <= 0 && _random.NextDouble() < 0.002) _pressureDipLeft = 6;
         double pressure = _pressureDipLeft > 0 ? 40 : 55;
         _pressureDipLeft -= dt;
-        _plc.SetWord("D30", (short)(pressure + _random.Next(-2, 3)));
-        _plc.SetBit("M501", _plc.GetWord("D30") < 45);
+        SetWord("Pressure", (short)(pressure + _random.Next(-2, 3)));
+        SetAlarm(1, GetWord("Pressure") < 45);
 
-        // Lỗi servo ngẫu nhiên (~5 phút/lần), tự hết sau 8 s
         if (_servoFaultLeft <= 0 && running && _random.NextDouble() < 0.0007) _servoFaultLeft = 8;
         _servoFaultLeft -= dt;
-        _plc.SetBit("M503", _servoFaultLeft > 0);
+        SetAlarm(3, _servoFaultLeft > 0);
+        SetBit("DoorClosed", !GetAlarm(2));
+    }
+
+    // ---- Truy cập theo tên tag ----
+
+    private string? Address(string name)
+    {
+        var tag = _cfg.Tags.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (tag is null || !PlcAddress.TryParse(_cfg.GetRange(tag.Range).Start, out var start)) return null;
+        return start.Offset(tag.Offset).ToString();
+    }
+
+    private bool GetBit(string name) => Address(name) is { } a && _plc.GetBit(a);
+    private void SetBit(string name, bool v) { if (Address(name) is { } a) _plc.SetBit(a, v); }
+    private short GetWord(string name) => Address(name) is { } a ? _plc.GetWord(a) : (short)0;
+    private void SetWord(string name, short v) { if (Address(name) is { } a) _plc.SetWord(a, v); }
+    private float GetFloat(string name) => Address(name) is { } a ? _plc.GetFloat(a) : 0f;
+    private void SetFloat(string name, float v) { if (Address(name) is { } a) _plc.SetFloat(a, v); }
+
+    private bool GetAlarm(int no)
+    {
+        if (!PlcAddress.TryParse(_cfg.Alarm.Start, out var start) || no >= _cfg.Alarm.Length) return false;
+        if (start.IsBitDevice) return _plc.GetBit(start.Offset(no).ToString());
+        return (_plc.GetWord(start.Offset(no / 16).ToString()) & (1 << (no % 16))) != 0;
+    }
+
+    private void SetAlarm(int no, bool on)
+    {
+        if (!PlcAddress.TryParse(_cfg.Alarm.Start, out var start) || no >= _cfg.Alarm.Length) return;
+        if (start.IsBitDevice) _plc.SetBit(start.Offset(no).ToString(), on);
+        else _plc.SetWordBit(start.Offset(no / 16).ToString(), no % 16, on);
     }
 }

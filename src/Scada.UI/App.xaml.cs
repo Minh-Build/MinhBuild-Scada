@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Scada.UI.Services;
 using Scada.UI.ViewModels;
@@ -12,6 +13,15 @@ public partial class App : Application
     private bool _ownsMutex;
     private AppHost? _host;
     private MainViewModel? _mainViewModel;
+
+    /// <summary>Windows đang tắt máy / đăng xuất: cho phép đóng phần mềm không cần quyền.</summary>
+    public static bool IsSessionEnding { get; private set; }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        IsSessionEnding = true;
+        base.OnSessionEnding(e);
+    }
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -39,6 +49,12 @@ public partial class App : Application
         {
             _host = await AppHost.CreateAsync();
             _mainViewModel = new MainViewModel(_host);
+            // Ghi nhận thao tác chuột/bàn phím để tự đăng xuất khi không dùng
+            var vm = _mainViewModel;
+            InputManager.Current.PreProcessInput += (_, args) =>
+            {
+                if (args.StagingItem.Input is KeyboardEventArgs or MouseButtonEventArgs or TouchEventArgs) vm.NotifyActivity();
+            };
             var window = new MainWindow { DataContext = _mainViewModel };
             MainWindow = window;
             window.Show();

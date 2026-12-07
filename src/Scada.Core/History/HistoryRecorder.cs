@@ -1,22 +1,22 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Scada.Core.Tags;
+using Scada.Core.Devices;
 
 namespace Scada.Core.History;
 
-/// <summary>Định kỳ lưu giá trị các tag có LogHistory = true.</summary>
+/// <summary>Định kỳ lưu giá trị các tag có LogHistory = true của mọi PLC (tên: "PLC1.CountOK").</summary>
 public sealed class HistoryRecorder : IAsyncDisposable
 {
-    private readonly TagService _tags;
+    private readonly Func<IEnumerable<DeviceService>> _devices;
     private readonly IHistoryStore _store;
     private readonly TimeSpan _interval;
     private readonly ILogger _log;
     private CancellationTokenSource? _cts;
     private Task? _loop;
 
-    public HistoryRecorder(TagService tags, IHistoryStore store, int intervalSec, ILogger<HistoryRecorder>? log = null)
+    public HistoryRecorder(Func<IEnumerable<DeviceService>> devices, IHistoryStore store, int intervalSec, ILogger<HistoryRecorder>? log = null)
     {
-        _tags = tags;
+        _devices = devices;
         _store = store;
         _interval = TimeSpan.FromSeconds(Math.Max(1, intervalSec));
         _log = (ILogger?)log ?? NullLogger.Instance;
@@ -31,9 +31,10 @@ public sealed class HistoryRecorder : IAsyncDisposable
 
     public async Task RecordNowAsync()
     {
-        var values = _tags.Tags
-            .Where(t => t.Definition.LogHistory && t.IsGood)
-            .Select(t => (t.Definition.Name, t.Value))
+        var values = _devices()
+            .SelectMany(d => d.Tags
+                .Where(t => t.Definition.LogHistory && t.IsGood)
+                .Select(t => ($"{d.Id}.{t.Definition.Name}", t.Value)))
             .ToList();
         if (values.Count > 0)
             await _store.SaveTagSnapshotAsync(DateTime.Now, values).ConfigureAwait(false);

@@ -6,11 +6,11 @@ obj/
 *.suo
 TestResults/
 deploy/
-tools/*_log.txt
-tools/*.done
+tools/out/
+
 _tools/*.txt
 *.db
 *.db-shm
 *.db-wal
-tools/commit_msg.txt
+
 _tools/*.tgz

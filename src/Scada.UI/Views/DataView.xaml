@@ -28,12 +28,17 @@
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Danh sách tag" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock FontSize="16" FontWeight="SemiBold">
+                        <Run Text="Danh sách tag + alarm của PLC:"/>
+                        <Run Text="{Binding DeviceName, Mode=OneWay}" Foreground="{StaticResource AccentBrush}"/>
+                    </TextBlock>
                     <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,12"
-                               Text="Xuất danh sách tag ra Excel, sửa/thêm tag trong Excel, rồi nhập lại. Phần mềm kiểm tra lỗi trước khi nhập và tự sao lưu file cũ."/>
+                               Text="Xuất ra Excel (sheet Tags + Alarms), sửa/thêm trong Excel, rồi nhập lại. Phần mềm kiểm tra lỗi (vị trí ngoài dải, trùng tên, alarm trống...) trước khi nhập, tự sao lưu và áp dụng ngay. Chọn PLC ở thanh trên."/>
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="Xuất danh sách tag" Command="{Binding ExportTagListCommand}" Margin="0,0,8,0"/>
-                        <Button Content="Nhập danh sách tag từ Excel" Command="{Binding ImportTagListCommand}"/>
+                        <Button Content="Xuất tag + alarm" Command="{Binding ExportDeviceCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Nhập tag + alarm từ Excel" Command="{Binding ImportDeviceCommand}" IsEnabled="{Binding CanImport}"/>
+                        <TextBlock Text="(cần quyền Kỹ thuật)" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                   Visibility="{Binding CanImport, Converter={StaticResource InvBoolToVis}}"/>
                     </StackPanel>
                 </StackPanel>
             </Border>

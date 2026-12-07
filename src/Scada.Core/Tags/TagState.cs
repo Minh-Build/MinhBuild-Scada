@@ -1,19 +1,20 @@
 using System.Globalization;
-using Scada.Core.Plc;
 
 namespace Scada.Core.Tags;
 
-/// <summary>Giá trị hiện tại của một tag, được TagService cập nhật liên tục.</summary>
+/// <summary>Giá trị hiện tại của một tag, được DeviceService cập nhật liên tục.</summary>
 public sealed class TagState
 {
-    public TagState(TagDefinition definition, PlcAddress address)
+    public TagState(TagDefinition definition, string address)
     {
         Definition = definition;
         Address = address;
     }
 
     public TagDefinition Definition { get; }
-    public PlcAddress Address { get; }
+
+    /// <summary>Địa chỉ PLC thực tế (đã tính từ dải), ví dụ "W10" hoặc "W20–W21".</summary>
+    public string Address { get; }
 
     /// <summary>Giá trị đã nhân Scale. Bool: 1 = ON, 0 = OFF.</summary>
     public double Value { get; internal set; }

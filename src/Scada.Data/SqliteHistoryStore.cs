@@ -46,17 +46,66 @@ public sealed class SqliteHistoryStore : IHistoryStore
                 tag TEXT NOT NULL,
                 value REAL NOT NULL);
             CREATE INDEX IF NOT EXISTS ix_tag_log_time ON tag_log(time);
+            CREATE TABLE IF NOT EXISTS audit (
+                time TEXT NOT NULL,
+                user TEXT NOT NULL,
+                level TEXT NOT NULL,
+                action TEXT NOT NULL,
+                detail TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS ix_audit_time ON audit(time);
             """).ConfigureAwait(false);
+
+        // Nâng cấp cơ sở dữ liệu cũ (v0.1): thêm cột mới nếu chưa có
+        foreach (var (column, type) in new[] { ("source", "TEXT NOT NULL DEFAULT ''"), ("ack_user", "TEXT NOT NULL DEFAULT ''") })
+        {
+            if (!await ColumnExistsAsync("alarms", column).ConfigureAwait(false))
+                await ExecuteAsync($"ALTER TABLE alarms ADD COLUMN {column} {type};").ConfigureAwait(false);
+        }
+    }
+
+    private async Task<bool> ColumnExistsAsync(string table, string column)
+    {
+        await using var conn = await OpenAsync().ConfigureAwait(false);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = $c;";
+        cmd.Parameters.AddWithValue("$c", column);
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync().ConfigureAwait(false)) > 0;
+    }
+
+    public Task SaveAuditAsync(AuditEntry entry) => ExecuteAsync(
+        "INSERT INTO audit (time, user, level, action, detail) VALUES ($t, $u, $l, $a, $d);", cmd =>
+    {
+        cmd.Parameters.AddWithValue("$t", Format(entry.Time));
+        cmd.Parameters.AddWithValue("$u", entry.User);
+        cmd.Parameters.AddWithValue("$l", entry.Level);
+        cmd.Parameters.AddWithValue("$a", entry.Action);
+        cmd.Parameters.AddWithValue("$d", entry.Detail);
+    });
+
+    public async Task<IReadOnlyList<AuditEntry>> GetAuditAsync(DateTime from, DateTime to)
+    {
+        var result = new List<AuditEntry>();
+        await using var conn = await OpenAsync().ConfigureAwait(false);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT time, user, level, action, detail FROM audit WHERE time >= $from AND time < $to ORDER BY time DESC LIMIT 100000;";
+        cmd.Parameters.AddWithValue("$from", Format(from));
+        cmd.Parameters.AddWithValue("$to", Format(to));
+        await using var reader = await cmd.ExecuteReaderAsync().ConfigureAwait(false);
+        while (await reader.ReadAsync().ConfigureAwait(false))
+            result.Add(new AuditEntry(Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4)));
+        return result;
     }
 
     public Task SaveAlarmAsync(AlarmRecord alarm) => ExecuteAsync("""
-        INSERT INTO alarms (id, tag, text, severity, time_on, time_off, ack_time)
-        VALUES ($id, $tag, $text, $severity, $on, $off, $ack)
-        ON CONFLICT(id) DO UPDATE SET time_off = excluded.time_off, ack_time = excluded.ack_time;
+        INSERT INTO alarms (id, tag, source, text, severity, time_on, time_off, ack_time, ack_user)
+        VALUES ($id, $tag, $source, $text, $severity, $on, $off, $ack, $ackUser)
+        ON CONFLICT(id) DO UPDATE SET time_off = excluded.time_off, ack_time = excluded.ack_time, ack_user = excluded.ack_user;
         """, cmd =>
     {
         cmd.Parameters.AddWithValue("$id", alarm.Id.ToString());
         cmd.Parameters.AddWithValue("$tag", alarm.TagName);
+        cmd.Parameters.AddWithValue("$source", alarm.Source);
+        cmd.Parameters.AddWithValue("$ackUser", alarm.AckUser);
         cmd.Parameters.AddWithValue("$text", alarm.Text);
         cmd.Parameters.AddWithValue("$severity", alarm.Severity.ToString());
         cmd.Parameters.AddWithValue("$on", Format(alarm.TimeOn));
@@ -99,7 +148,7 @@ public sealed class SqliteHistoryStore : IHistoryStore
         await using var conn = await OpenAsync().ConfigureAwait(false);
         await using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            SELECT id, tag, text, severity, time_on, time_off, ack_time FROM alarms
+            SELECT id, tag, text, severity, time_on, time_off, ack_time, source, ack_user FROM alarms
             WHERE time_on >= $from AND time_on < $to ORDER BY time_on DESC LIMIT 100000;
             """;
         cmd.Parameters.AddWithValue("$from", Format(from));
@@ -116,6 +165,8 @@ public sealed class SqliteHistoryStore : IHistoryStore
                 TimeOn = Parse(reader.GetString(4)),
                 TimeOff = reader.IsDBNull(5) ? null : Parse(reader.GetString(5)),
                 AckTime = reader.IsDBNull(6) ? null : Parse(reader.GetString(6)),
+                Source = reader.GetString(7),
+                AckUser = reader.GetString(8),
             });
         }
         return result;
@@ -141,6 +192,7 @@ public sealed class SqliteHistoryStore : IHistoryStore
     public Task DeleteOlderThanAsync(DateTime time) => ExecuteAsync("""
         DELETE FROM alarms WHERE time_on < $t;
         DELETE FROM tag_log WHERE time < $t;
+        DELETE FROM audit WHERE time < $t;
         """, cmd => cmd.Parameters.AddWithValue("$t", Format(time)));
 
     private async Task ExecuteAsync(string sql, Action<SqliteCommand>? setup = null)

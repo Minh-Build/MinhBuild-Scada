@@ -1,0 +1,20 @@
+<Window x:Class="Scada.UI.Views.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Đăng nhập" Width="400" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}" FontFamily="Segoe UI" FontSize="14"
+        FocusManager.FocusedElement="{Binding ElementName=UserBox}">
+    <StackPanel Margin="24">
+        <TextBlock Text="Đăng nhập" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16"/>
+        <TextBlock Text="Tên đăng nhập" Style="{StaticResource Caption}"/>
+        <TextBox x:Name="UserBox" Margin="0,2,0,12"/>
+        <TextBlock Text="Mật khẩu" Style="{StaticResource Caption}"/>
+        <PasswordBox x:Name="PasswordBox" Margin="0,2,0,12"/>
+        <TextBlock x:Name="ErrorText" Foreground="#FF6B6B" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Hủy" IsCancel="True" MinWidth="90" Margin="0,0,8,0"/>
+            <Button Content="Đăng nhập" IsDefault="True" MinWidth="110" Style="{StaticResource AccentButton}" Click="OnLogin"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

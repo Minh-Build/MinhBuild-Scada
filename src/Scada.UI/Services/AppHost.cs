@@ -2,9 +2,9 @@ using System.IO;
 using Microsoft.Extensions.Logging;
 using Scada.Core.Alarms;
 using Scada.Core.Config;
+using Scada.Core.Devices;
 using Scada.Core.History;
-using Scada.Core.Plc;
-using Scada.Core.Tags;
+using Scada.Core.Security;
 using Scada.Data;
 using Scada.Devices;
 using Scada.Devices.Simulation;
@@ -14,45 +14,52 @@ using Serilog.Extensions.Logging;
 namespace Scada.UI.Services;
 
 /// <summary>
-/// Khởi tạo và giữ các dịch vụ của phần mềm (cấu hình, log, PLC, tag, alarm, lịch sử).
+/// Khởi tạo và giữ các dịch vụ của phần mềm: cấu hình, log, tài khoản, PLC, alarm, lịch sử, nhật ký thao tác.
 /// </summary>
 public sealed class AppHost
 {
     private HistoryRecorder? _recorder;
+    private readonly SemaphoreSlim _applyGate = new(1, 1);
 
-    private AppHost(ScadaOptions options, List<TagDefinition> tagDefinitions, InMemoryLogSink logSink,
-        ILoggerFactory loggerFactory, IPlc plc, TagService tagService, AlarmService alarmService, SqliteHistoryStore store)
+    private AppHost(ScadaOptions options, List<DeviceConfig> deviceConfigs, InMemoryLogSink logSink, ILoggerFactory loggerFactory,
+        DeviceManager devices, AlarmService alarmService, SqliteHistoryStore store, UserService users)
     {
         Options = options;
-        TagDefinitions = tagDefinitions;
+        DeviceConfigs = deviceConfigs;
         LogSink = logSink;
         LoggerFactory = loggerFactory;
-        Plc = plc;
-        TagService = tagService;
+        Devices = devices;
         AlarmService = alarmService;
         HistoryStore = store;
+        Users = users;
+        Audit = new AuditService(store, users);
     }
 
     public static string BaseDir => AppContext.BaseDirectory;
     public static string ConfigDir => Path.Combine(BaseDir, "config");
     public static string SettingsPath => Path.Combine(ConfigDir, "appsettings.json");
-    public static string TagsPath => Path.Combine(ConfigDir, "tags.json");
+    public static string DevicesPath => Path.Combine(ConfigDir, "plcs.json");
+    public static string UsersPath => Path.Combine(ConfigDir, "users.json");
+    public static string BackupDir => Path.Combine(ConfigDir, "backup");
 
     public ScadaOptions Options { get; }
-    public List<TagDefinition> TagDefinitions { get; }
+
+    /// <summary>Cấu hình PLC đang chạy (không sửa trực tiếp; sửa bản sao rồi ApplyDevicesAsync).</summary>
+    public List<DeviceConfig> DeviceConfigs { get; private set; }
     public InMemoryLogSink LogSink { get; }
     public ILoggerFactory LoggerFactory { get; }
-    public IPlc Plc { get; }
-    public TagService TagService { get; }
+    public DeviceManager Devices { get; private set; }
     public AlarmService AlarmService { get; }
     public SqliteHistoryStore HistoryStore { get; }
+    public UserService Users { get; }
+    public AuditService Audit { get; }
 
     public string DataDir => Resolve(Options.DataFolder);
     public string LogDir => Resolve(Options.LogFolder);
 
     public static async Task<AppHost> CreateAsync()
     {
-        // 1. Cấu hình
+        // 1. Cấu hình chung
         Directory.CreateDirectory(ConfigDir);
         var options = JsonFile.Load<ScadaOptions>(SettingsPath);
         if (!File.Exists(SettingsPath)) JsonFile.Save(SettingsPath, options);
@@ -72,48 +79,99 @@ public sealed class AppHost
         var loggerFactory = new SerilogLoggerFactory(Log.Logger, dispose: false);
         Log.Information("===== Khởi động MinhBuild SCADA v{Version} =====", typeof(AppHost).Assembly.GetName().Version);
 
-        // 3. Danh sách tag
-        List<TagDefinition> tags;
-        if (File.Exists(TagsPath))
+        // 3. Cấu hình PLC
+        List<DeviceConfig> configs;
+        if (File.Exists(DevicesPath))
         {
-            tags = JsonFile.Load<List<TagDefinition>>(TagsPath);
+            configs = JsonFile.Load<List<DeviceConfig>>(DevicesPath);
         }
         else
         {
-            tags = DemoTags.Create();
-            JsonFile.Save(TagsPath, tags);
-            Log.Information("Chưa có tags.json, đã tạo danh sách tag mẫu");
+            configs = [DemoDevice.Create()];
+            JsonFile.Save(DevicesPath, configs);
+            Log.Information("Chưa có plcs.json, đã tạo cấu hình PLC mẫu (mô phỏng)");
         }
+        foreach (var error in DeviceValidator.ValidateAll(configs))
+            Log.Warning("Lỗi cấu hình PLC: {Error}", error);
 
-        // 4. Lịch sử
+        // 4. Lịch sử, tài khoản
         var store = new SqliteHistoryStore(Path.Combine(Resolve(options.DataFolder), "history.db"));
         await store.InitializeAsync();
         await store.DeleteOlderThanAsync(DateTime.Now.AddDays(-Math.Max(1, options.DataRetentionDays)));
+        var users = new UserService(UsersPath, options.DefaultLevel);
 
-        // 5. PLC, tag, alarm
-        var plc = PlcFactory.Create(options.Plc);
-        var tagService = new TagService(plc, tags, options.Plc, options.PollIntervalMs, loggerFactory.CreateLogger<TagService>());
-        var alarmService = new AlarmService(tagService, store, loggerFactory.CreateLogger<AlarmService>());
+        // 5. PLC + alarm
+        var devices = new DeviceManager(configs, PlcFactory.Create, loggerFactory);
+        var alarms = new AlarmService(devices, store, loggerFactory.CreateLogger<AlarmService>());
 
-        var host = new AppHost(options, tags, logSink, loggerFactory, plc, tagService, alarmService, store);
-        host._recorder = new HistoryRecorder(tagService, store, options.TagLogIntervalSec, loggerFactory.CreateLogger<HistoryRecorder>());
+        var host = new AppHost(options, configs, logSink, loggerFactory, devices, alarms, store, users);
+        host._recorder = new HistoryRecorder(() => host.Devices.Devices, store, options.TagLogIntervalSec,
+            loggerFactory.CreateLogger<HistoryRecorder>());
         return host;
     }
 
     public void Start()
     {
-        TagService.Start();
+        Devices.Start();
         _recorder?.Start();
-        Log.Information("Đã bắt đầu đọc {Plc}", Plc.Name);
+        _ = Audit.LogAsync("Khởi động", $"{Devices.Devices.Count} PLC");
+    }
+
+    /// <summary>
+    /// Áp dụng cấu hình PLC mới ngay (không cần khởi động lại): sao lưu file cũ, lưu file mới,
+    /// dừng truyền thông cũ, chạy truyền thông mới. Alarm đang có được giữ nguyên.
+    /// </summary>
+    public async Task ApplyDevicesAsync(List<DeviceConfig> newConfigs)
+    {
+        var errors = DeviceValidator.ValidateAll(newConfigs);
+        if (errors.Count > 0) throw new InvalidOperationException(string.Join("\n", errors));
+
+        await _applyGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            Directory.CreateDirectory(BackupDir);
+            if (File.Exists(DevicesPath))
+                File.Copy(DevicesPath, Path.Combine(BackupDir, $"plcs_{DateTime.Now:yyyyMMdd_HHmmss}.json"), overwrite: true);
+            JsonFile.Save(DevicesPath, newConfigs);
+
+            var old = Devices;
+            await old.StopAsync().ConfigureAwait(false);
+            var fresh = new DeviceManager(newConfigs, PlcFactory.Create, LoggerFactory);
+            Devices = fresh;
+            DeviceConfigs = newConfigs;
+            AlarmService.Attach(fresh);
+            fresh.Start();
+            await old.DisposeAsync().ConfigureAwait(false);
+            Log.Information("Đã áp dụng cấu hình {Count} PLC", newConfigs.Count);
+        }
+        finally
+        {
+            _applyGate.Release();
+        }
     }
 
     public async Task StopAsync()
     {
+        await Audit.LogAsync("Thoát phần mềm", "").ConfigureAwait(false);
         if (_recorder is not null) await _recorder.DisposeAsync().ConfigureAwait(false);
-        await TagService.DisposeAsync().ConfigureAwait(false);
+        await Devices.StopAsync().ConfigureAwait(false);
+        await Devices.DisposeAsync().ConfigureAwait(false);
         Log.Information("===== Đã tắt phần mềm =====");
     }
 
     private static string Resolve(string folder) =>
         Path.IsPathRooted(folder) ? folder : Path.Combine(BaseDir, folder);
+}
+
+/// <summary>Ghi nhật ký thao tác (ai, lúc nào, làm gì) vào cơ sở dữ liệu và log.</summary>
+public sealed class AuditService(IHistoryStore store, UserService users)
+{
+    public async Task LogAsync(string action, string detail)
+    {
+        var entry = new AuditEntry(DateTime.Now, users.CurrentUsername == "-" ? "(không đăng nhập)" : users.CurrentUsername,
+            Permissions.LevelName(users.CurrentLevel), action, detail);
+        Log.Information("[Nhật ký] {User} ({Level}) {Action}: {Detail}", entry.User, entry.Level, action, detail);
+        try { await store.SaveAuditAsync(entry).ConfigureAwait(false); }
+        catch (Exception ex) { Log.Error(ex, "Lỗi ghi nhật ký thao tác"); }
+    }
 }

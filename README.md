@@ -8,37 +8,33 @@ Phần mềm giám sát máy (SCADA) cho PLC Mitsubishi. Viết bằng C# / .NET
 
 Mặc định phần mềm chạy với **PLC mô phỏng**, nên chạy được mà không cần PLC thật.
 
-## Kết nối PLC thật
-1. Trong GX Works, mở một port Ethernet: giao thức TCP, "Communication Data Code" = **Binary**, cho phép ghi khi RUN.
-2. Trong phần mềm, vào **Cài đặt**:
-   - bỏ chọn "Dùng PLC mô phỏng",
-   - nhập IP và Port,
-   - với FX5/iQ-F thì bật "X/Y đánh số bát phân".
-3. Bấm **Lưu cài đặt**, rồi khởi động lại phần mềm.
+## Đăng nhập
+- Chưa đăng nhập: cấp **Vận hành** (xem, bấm nút điều khiển, xác nhận alarm, xuất Excel).
+- Tài khoản mặc định: **admin / admin**. Lần đầu đăng nhập bắt buộc đổi mật khẩu.
+- Đổi cài đặt, địa chỉ, alarm, thoát phần mềm: cần **Kỹ thuật**. Quản lý tài khoản: **Quản trị**.
 
-## Khai báo tag
-- Cách dễ nhất: vào **Dữ liệu / Excel → Xuất danh sách tag**, sửa trong Excel, rồi **Nhập danh sách tag từ Excel**.
-- Hoặc sửa trực tiếp file `config\tags.json` cạnh file exe.
+## Kết nối PLC
+Vào **Cài đặt → Truyền thông** (cần quyền Kỹ thuật):
+- Mỗi dòng là 1 PLC. Loại `Simulator` = mô phỏng; `MitsubishiMC` = PLC thật hoặc GX Simulator3.
+- Trong GX Works: mở port SLMP (TCP, Binary), Enable/Disable Online Change = **Enable All (SLMP)**.
+- GX Simulator3: IP `127.0.0.1`, port `5511` (project phải là dòng R).
 
-| Cột | Ý nghĩa |
-|---|---|
-| Name | Tên tag (không dấu, không trùng) |
-| Address | D100, M10, X1F, Y20, W0, B0, R0, L0 |
-| DataType | Bool / Int16 / Int32 / Float |
-| Scale | Hệ số nhân (0.01 = hiển thị 2 số lẻ) |
-| Writable | Cho phép ghi từ PC |
-| Dashboard | Hiện trên trang Tổng quan |
-| Log | Lưu lịch sử theo chu kỳ |
-| IsAlarm | Bit alarm (1 = lỗi) |
-| AlarmSeverity | Info / Warning / Error |
+## Dải dữ liệu
+**Cài đặt → Vùng dữ liệu**. Mỗi PLC có 5 dải, chỉ dùng B (bit) và W (word), đánh số hex:
 
-## Màn hình
-- **Tổng quan:** trạng thái máy, sản lượng, tỉ lệ OK, thông số, nút điều khiển.
-- **Giám sát tag:** toàn bộ tag theo thời gian thực, tìm kiếm, ghi giá trị.
-- **Alarm:** alarm hiện tại, xác nhận alarm, tra lịch sử.
-- **Dữ liệu / Excel:** xuất lịch sử alarm và dữ liệu ra Excel, nhập/xuất danh sách tag.
-- **Cài đặt:** IP, port, chu kỳ quét…
-- **Log:** sự kiện của phần mềm.
+| Dải | Hướng | Mặc định |
+|---|---|---|
+| Đọc Bit | PLC → PC | B0, 256 bit |
+| Ghi Bit | PC → PLC | B100, 256 bit |
+| Đọc Word | PLC → PC | W0, 256 word |
+| Ghi Word | PC → PLC | W100, 128 word (W100 = heartbeat) |
+| Alarm | PLC → PC | W200, 256 alarm (16 alarm/word) |
+
+Đổi **địa chỉ đầu** dải thì mọi tag trong dải tự đổi theo. Bảng "Xem trước" cho thấy địa chỉ cũ → mới. Bấm **Lưu và áp dụng** là chạy ngay.
+
+## Tag và Alarm
+- Tag: **Dữ liệu / Excel → Xuất tag + alarm**, sửa trong Excel, rồi **Nhập**.
+- Alarm: **Cài đặt → Danh sách Alarm** (thêm, sửa, xóa; không được để trống nội dung).
 
 ## Đưa sang máy sản xuất
 1. Chạy `tools\publish.bat`.
@@ -49,4 +45,4 @@ Mặc định phần mềm chạy với **PLC mô phỏng**, nên chạy đượ
 Các thư mục sau nằm cạnh file exe:
 - `data\history.db`: lịch sử alarm và giá trị tag (SQLite).
 - `logs\`: log theo ngày.
-- `config\`: cài đặt và danh sách tag.
+- `config\`: cài đặt (appsettings.json), PLC/tag/alarm (plcs.json), tài khoản (users.json), sao lưu (backup\).

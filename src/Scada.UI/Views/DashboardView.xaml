@@ -8,7 +8,10 @@
              d:DataContext="{d:DesignInstance Type=vm:DashboardViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
-            <TextBlock Text="Tổng quan" Style="{StaticResource PageTitle}"/>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Tổng quan" Style="{StaticResource PageTitle}"/>
+                <TextBlock Text="{Binding Device.Name, StringFormat=' – {0}'}" Style="{StaticResource PageTitle}" Foreground="{StaticResource SubTextBrush}"/>
+            </StackPanel>
 
             <!-- Hàng trạng thái chính -->
             <UniformGrid Columns="4">
@@ -45,7 +48,7 @@
 
             <!-- Thông số -->
             <TextBlock Text="Thông số" Style="{StaticResource SectionTitle}"/>
-            <ItemsControl ItemsSource="{Binding Cards}">
+            <ItemsControl ItemsSource="{Binding Device.Cards}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
@@ -76,21 +79,48 @@
 
             <!-- Nút điều khiển -->
             <TextBlock Text="Điều khiển" Style="{StaticResource SectionTitle}"/>
-            <ItemsControl ItemsSource="{Binding Controls}">
+            <ItemsControl ItemsSource="{Binding Device.Controls}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:TagItemViewModel}">
-                        <Button Content="{Binding DisplayName}" MinWidth="150" Height="56" FontSize="16" FontWeight="SemiBold"
-                                Margin="0,0,12,12" Style="{StaticResource AccentButton}"
-                                ToolTip="{Binding Address}"
-                                Command="{Binding DataContext.PulseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}"/>
+                        <Button MinWidth="150" Height="56" FontSize="16" FontWeight="SemiBold"
+                                Margin="0,0,12,12" ToolTip="{Binding Address}"
+                                Command="{Binding DataContext.PressCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource AccentButton}">
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsToggle}" Value="True"/>
+                                                <Condition Binding="{Binding IsOn}" Value="True"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Background" Value="{StaticResource OkBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{StaticResource OkBrush}"/>
+                                        </MultiDataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsToggle}" Value="True"/>
+                                                <Condition Binding="{Binding IsOn}" Value="False"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Background" Value="{StaticResource Panel2Brush}"/>
+                                            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel>
+                                <TextBlock Text="{Binding DisplayName}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{Binding DisplayValue}" FontSize="11" FontWeight="Normal" HorizontalAlignment="Center"
+                                           Visibility="{Binding IsToggle, Converter={StaticResource BoolToVis}}"/>
+                            </StackPanel>
+                        </Button>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Text="Nút nhấn: PC ghi 1 vào bit, PLC xử lý xong tự reset về 0."
+            <TextBlock Text="Nút nhấn nhả: PC ghi 1, PLC xử lý xong tự reset về 0. Nút bật/tắt (xanh = đang bật): bấm để đổi trạng thái."
                        Style="{StaticResource Caption}" FontSize="12"/>
         </StackPanel>
     </ScrollViewer>

@@ -1,5 +1,25 @@
 # Nhật ký thay đổi
 
+## 0.2.0 - 2026-12-05
+**Cấu trúc mới: dải dữ liệu + nhiều PLC + phân quyền.**
+- Dải dữ liệu chuẩn cho mỗi PLC: Đọc Bit (B), Ghi Bit (B), Đọc Word (W), Ghi Word (W), Alarm (B hoặc W, 16 alarm/word).
+  Tag khai báo theo vị trí (offset) trong dải: đổi địa chỉ đầu dải → mọi tag tự đổi theo. Áp dụng ngay khi bấm Lưu.
+- Mỗi dải có chu kỳ đọc riêng (nhóm nhanh/vừa/chậm); mỗi dải là 1 lần đọc liên tục, tự chia khi > 960 word.
+- Nhiều PLC chạy song song, mỗi PLC một luồng riêng. Cài đặt truyền thông gọn trong 1 bảng.
+- Quản lý alarm: thêm/sửa/xóa, không cho phép để trống nội dung.
+- Phân quyền 4 cấp (Xem / Vận hành / Kỹ thuật / Quản trị), mặc định Vận hành khi chưa đăng nhập,
+  mật khẩu PBKDF2, tự đăng xuất, quyền ghi theo từng tag. Thoát phần mềm cần quyền Kỹ thuật.
+- Nhật ký thao tác (ai, lúc nào, làm gì): ghi PLC, đổi cài đặt (cũ → mới), xác nhận alarm, đăng nhập... Xuất Excel.
+- Trang Giám sát PLC chia tab: Đọc Bit / Đọc Word / Ghi Bit / Ghi Word / Alarm, hiện thời gian đọc từng dải.
+- Nhập/xuất tag + alarm của PLC bằng Excel (sheet Tags, Alarms).
+- Cấu hình PLC chuyển sang config/plcs.json (tự sao lưu vào config/backup mỗi lần lưu).
+- Giới hạn đọc bit theo binary: 7168 điểm.
+- PLC trả mã lỗi (ví dụ 0055H: chưa bật Enable All (SLMP)) KHÔNG còn bị coi là mất kết nối:
+  vẫn đọc dữ liệu, chỉ báo cảnh báo "Lỗi truyền thông" kèm giải thích tiếng Việt và cách sửa.
+- Đã thử với GX Simulator3 (R04CPU, 127.0.0.1:5511) song song PLC mô phỏng: đọc B/W, ghi B,
+  alarm W200.5, đổi địa chỉ dải khi đang chạy.
+- Log/trạng thái build chuyển vào tools\out.
+
 ## 0.1.1 - 2026-12-05
 - Đã thử kết nối với GX Simulator3 (GX Works3, project R04CPU, 127.0.0.1:5511): đọc, ghi, mất kết nối, tự kết nối lại đều đạt.
 - Alarm "Mất kết nối PLC" hiện ngay khi mất kết nối (trước đây chậm khoảng 5 giây).
