@@ -100,6 +100,7 @@ public sealed class DeviceItemViewModel : ObservableObject
     public DeviceService Service { get; }
     public string Id => Service.Id;
     public string Name => Service.Name;
+    public string DisplayName => Service.Config.DisplayName;
     public bool Enabled => Service.Config.Enabled;
     public bool IsSimulator => Service.Config.IsSimulator;
 
@@ -121,10 +122,10 @@ public sealed class DeviceItemViewModel : ObservableObject
     /// <summary>Chỉ cập nhật trạng thái kết nối (cho PLC không đang xem).</summary>
     public void RefreshStatus()
     {
-        IsConnected = Service.IsConnected;
+        IsConnected = Service.IsAlive;
         StatusText = !Enabled ? "Đã tắt"
             : IsConnected ? (Service.Warning is { } w ? $"⚠ {w}" : Service.PlcName)
-            : $"Mất kết nối: {Service.LastError ?? "đang kết nối..."}";
+            : $"Mất kết nối: {Service.LostReason}";
     }
 
     /// <summary>Cập nhật toàn bộ giá trị (cho PLC đang xem).</summary>

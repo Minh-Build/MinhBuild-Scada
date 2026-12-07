@@ -17,6 +17,13 @@ public sealed class AlarmService
     private readonly ILogger _log;
     private readonly object _lock = new();
     private readonly Dictionary<string, AlarmRecord> _current = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DateTime> _aliveSince = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Alarm mất kết nối chỉ tắt khi đã kết nối lại liên tục trong khoảng này,
+    /// để mạng chập chờn không sinh hàng loạt alarm.
+    /// </summary>
+    public TimeSpan ConnectionClearDelay { get; set; } = TimeSpan.FromSeconds(10);
 
     public AlarmService(DeviceManager devices, IHistoryStore? store = null, ILogger<AlarmService>? log = null)
     {
@@ -65,8 +72,22 @@ public sealed class AlarmService
         var now = DateTime.Now;
         lock (_lock)
         {
-            bool lost = !device.IsConnected && (device.HasConnectedOnce || device.LastError is not null);
-            Set(ConnectionKey(device), device.Name, lost, "Mất kết nối PLC", AlarmSeverity.Error, now, changed);
+            string connKey = ConnectionKey(device);
+            bool lost = !device.IsAlive && (device.HasConnectedOnce || device.LastError is not null);
+            if (lost)
+            {
+                _aliveSince.Remove(connKey);
+                Set(connKey, device.Name, true, "Mất kết nối PLC", AlarmSeverity.Error, now, changed);
+            }
+            else if (_current.TryGetValue(connKey, out var conn) && conn.IsActive)
+            {
+                if (!_aliveSince.TryGetValue(connKey, out var since)) _aliveSince[connKey] = since = now;
+                if (now - since >= ConnectionClearDelay)
+                {
+                    _aliveSince.Remove(connKey);
+                    Set(connKey, device.Name, false, "", AlarmSeverity.Error, now, changed);
+                }
+            }
             var warning = device.IsConnected ? device.Warning : null;
             Set(WarningKey(device), device.Name, warning is not null, "Lỗi truyền thông: " + (warning ?? ""), AlarmSeverity.Warning, now, changed);
 

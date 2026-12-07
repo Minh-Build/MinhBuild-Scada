@@ -63,3 +63,26 @@ public sealed class InverseBoolToVisibilityConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>Menu trái: RadioButton.IsChecked ⇄ MainViewModel.PageKey (ConverterParameter = khóa trang).</summary>
+public sealed class PageKeyConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        string.Equals(value as string, parameter as string, StringComparison.Ordinal);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is true ? parameter ?? Binding.DoNothing : Binding.DoNothing;
+}
+
+/// <summary>Lưới tự co giãn: số cột = độ rộng ÷ độ rộng tối thiểu của thẻ (ConverterParameter, mặc định 380).</summary>
+public sealed class WidthToColumnsConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        double min = double.TryParse(parameter as string, NumberStyles.Float, CultureInfo.InvariantCulture, out var m) && m > 0 ? m : 380;
+        return value is double w && w > 0 ? Math.Max(1, (int)(w / min)) : 1;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

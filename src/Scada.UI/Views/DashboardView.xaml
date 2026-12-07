@@ -9,8 +9,8 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Tổng quan" Style="{StaticResource PageTitle}"/>
-                <TextBlock Text="{Binding Device.Name, StringFormat=' – {0}'}" Style="{StaticResource PageTitle}" Foreground="{StaticResource SubTextBrush}"/>
+                <TextBlock Text="Chi tiết trạm" Style="{StaticResource PageTitle}"/>
+                <TextBlock Text="{Binding Device.DisplayName, StringFormat=' – {0}'}" Style="{StaticResource PageTitle}" Foreground="{StaticResource SubTextBrush}"/>
             </StackPanel>
 
             <!-- Hàng trạng thái chính -->
@@ -27,13 +27,13 @@
                 </Border>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Tổng sản phẩm (OK + NG)" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="Số lượng vào" Style="{StaticResource Caption}"/>
                         <TextBlock Text="{Binding TotalText}" FontSize="32" FontWeight="Bold" Margin="0,6,0,0"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Tỉ lệ OK" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="Tỉ lệ ra / vào" Style="{StaticResource Caption}"/>
                         <TextBlock Text="{Binding YieldText}" FontSize="32" FontWeight="Bold" Margin="0,6,0,0"
                                    Foreground="{StaticResource OkBrush}"/>
                     </StackPanel>

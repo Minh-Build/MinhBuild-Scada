@@ -203,7 +203,49 @@ public class DeviceTests
         var plc = new SimulatorPlc(cfg);
         await using var device = new DeviceService(cfg, plc);
         device.Start();
-        await TestHelpers.WaitUntil(() => device.Find("Pressure") is { IsGood: true, Value: > 0.3 });
-        Assert.Equal("W51E", device.Find("Pressure")!.Address);
+        await TestHelpers.WaitUntil(() => device.Find("Model") is { IsGood: true, Text: "14-ABCDEFGHIKMNOP" });
+        Assert.Equal("W510–W519", device.Find("Model")!.Address);
+    }
+
+    [Fact]
+    public void String_EncodeDecode_LikeMitsubishiMov()
+    {
+        var words = TagCodec.EncodeString("14-ABC", 4);
+        Assert.Equal((short)0x3431, words[0]); // '1' byte thấp, '4' byte cao
+        Assert.Equal("14-ABC", TagCodec.DecodeString(words));
+        Assert.Equal("AB", TagCodec.DecodeString([0x4241, 0, 0x4443]));
+        Assert.Equal(10, new TagDefinition { Range = RangeKind.ReadWord, DataType = TagDataType.String, Chars = 20 }.Length);
+    }
+
+    [Fact]
+    public void StationTemplate_IsValid() =>
+        Assert.Empty(DeviceValidator.Validate(StationTemplate.Create("S1", "Trạm 01", "Cắt Laser")));
+
+    [Fact]
+    public async Task PlcHeartbeat_Stopped_MeansNotAlive_EvenIfConnected()
+    {
+        var cfg = TestHelpers.SmallConfig();
+        cfg.PlcHeartbeatOffset = 30;
+        cfg.PlcHeartbeatTimeoutMs = 400;
+        var plc = new SimulatorPlc();
+        await using var device = new DeviceService(cfg, plc);
+        device.Start();
+        await TestHelpers.WaitUntil(() => device.IsConnected);
+
+        // PLC "STOP": word heartbeat không đổi → mất kết nối dù mạng vẫn thông
+        await TestHelpers.WaitUntil(() => !device.IsAlive);
+        Assert.True(device.IsConnected);
+        Assert.Contains("heartbeat", device.LostReason!);
+
+        // PLC chạy lại: heartbeat tăng → sống lại
+        using var cts = new CancellationTokenSource();
+        var beat = Task.Run(async () =>
+        {
+            short v = 0;
+            while (!cts.IsCancellationRequested) { plc.SetWord("W1E", ++v); await Task.Delay(100); }
+        });
+        await TestHelpers.WaitUntil(() => device.IsAlive && device.BeatCount >= 2);
+        await cts.CancelAsync();
+        await beat;
     }
 }

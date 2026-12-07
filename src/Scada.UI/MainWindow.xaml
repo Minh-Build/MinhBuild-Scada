@@ -15,6 +15,7 @@
         Closing="OnClosing">
 
     <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:OverviewViewModel}"><views:OverviewView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><views:DashboardView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:MonitorViewModel}"><views:MonitorView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AlarmsViewModel}"><views:AlarmsView/></DataTemplate>
@@ -55,13 +56,13 @@
                 <!-- Chọn PLC -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="32,0,0,0">
                     <TextBlock Text="PLC" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox Width="190" ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}">
+                    <ComboBox Width="240" ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:DeviceItemViewModel}">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Style="{StaticResource Lamp}" Width="11" Height="11" Margin="0,0,8,0"
                                              Fill="{Binding IsConnected, Converter={StaticResource ConnBrush}}"/>
-                                    <TextBlock Text="{Binding Name}"/>
+                                    <TextBlock Text="{Binding DisplayName}"/>
                                     <TextBlock Text="  (mô phỏng)" Style="{StaticResource Caption}"
                                                Visibility="{Binding IsSimulator, Converter={StaticResource BoolToVis}}"/>
                                 </StackPanel>
@@ -101,12 +102,14 @@
             <DockPanel>
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding VersionText}" Style="{StaticResource Caption}" Margin="22,0,0,12"/>
                 <StackPanel Margin="0,12,0,0">
-                    <RadioButton Style="{StaticResource NavButton}" Content="Tổng quan" IsChecked="True"
-                                 Command="{Binding NavigateCommand}" CommandParameter="Dashboard"/>
+                    <RadioButton Style="{StaticResource NavButton}" Content="Tổng quan"
+                                 IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Overview}"/>
+                    <RadioButton Style="{StaticResource NavButton}" Content="Chi tiết trạm"
+                                 IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Dashboard}"/>
                     <RadioButton Style="{StaticResource NavButton}" Content="Giám sát PLC"
-                                 Command="{Binding NavigateCommand}" CommandParameter="Monitor"/>
+                                 IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Monitor}"/>
                     <RadioButton Style="{StaticResource NavButton}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="Alarms">
+                                 IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Alarms}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Alarm"/>
                             <Border Margin="10,0,0,0" Padding="7,0" CornerRadius="9" Background="{StaticResource ErrorBrush}"
@@ -116,14 +119,14 @@
                         </StackPanel>
                     </RadioButton>
                     <RadioButton Style="{StaticResource NavButton}" Content="Dữ liệu / Excel"
-                                 Command="{Binding NavigateCommand}" CommandParameter="Data"/>
+                                 IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Data}"/>
                     <RadioButton Style="{StaticResource NavButton}" Content="Cài đặt"
-                                 Command="{Binding NavigateCommand}" CommandParameter="Settings"/>
+                                 IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Settings}"/>
                     <RadioButton Style="{StaticResource NavButton}" Content="Tài khoản &amp; Nhật ký"
-                                 Command="{Binding NavigateCommand}" CommandParameter="Accounts"
+                                 IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Accounts}"
                                  Visibility="{Binding CanViewAccounts, Converter={StaticResource BoolToVis}}"/>
                     <RadioButton Style="{StaticResource NavButton}" Content="Log"
-                                 Command="{Binding NavigateCommand}" CommandParameter="Log"/>
+                                 IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Log}"/>
                 </StackPanel>
             </DockPanel>
         </Border>

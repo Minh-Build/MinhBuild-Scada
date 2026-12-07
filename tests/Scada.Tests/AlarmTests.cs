@@ -36,7 +36,7 @@ public class AlarmTests
     {
         var plc = new SimulatorPlc();
         await using var devices = new DeviceManager([TestHelpers.SmallConfig()], _ => plc);
-        var alarms = new AlarmService(devices);
+        var alarms = new AlarmService(devices) { ConnectionClearDelay = TimeSpan.Zero };
         devices.Start();
         await TestHelpers.WaitUntil(() => devices.Devices[0].IsConnected);
 
@@ -78,5 +78,23 @@ public class AlarmTests
         await Task.Delay(200);
         Assert.Equal(1, alarms.ActiveCount);
         await devices.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Alarm_ConnectionLost_ClearsOnlyAfterDelay()
+    {
+        var plc = new SimulatorPlc();
+        await using var devices = new DeviceManager([TestHelpers.SmallConfig()], _ => plc);
+        var alarms = new AlarmService(devices) { ConnectionClearDelay = TimeSpan.FromMilliseconds(600) };
+        devices.Start();
+        await TestHelpers.WaitUntil(() => devices.Devices[0].IsConnected);
+
+        plc.SimulateFault = true;
+        await TestHelpers.WaitUntil(() => alarms.ActiveCount == 1);
+        plc.SimulateFault = false;
+        await TestHelpers.WaitUntil(() => devices.Devices[0].IsAlive);
+        await Task.Delay(250);
+        Assert.Equal(1, alarms.ActiveCount); // vừa kết nối lại: alarm vẫn giữ
+        await TestHelpers.WaitUntil(() => alarms.ActiveCount == 0);
     }
 }

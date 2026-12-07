@@ -5,7 +5,7 @@ namespace Scada.Core.Config;
 /// <summary>Cấu hình chung, lưu trong config/appsettings.json. Cấu hình PLC nằm trong config/plcs.json.</summary>
 public sealed class ScadaOptions
 {
-    public string MachineName { get; set; } = "MÁY 01";
+    public string MachineName { get; set; } = "DÂY CHUYỀN A";
 
     /// <summary>Chu kỳ lưu giá trị tag (có LogHistory = true) vào cơ sở dữ liệu (giây).</summary>
     public int TagLogIntervalSec { get; set; } = 10;
@@ -28,6 +28,4 @@ public sealed class DashboardOptions
 {
     /// <summary>Tên tag báo máy đang chạy (dùng chung cho mọi PLC).</summary>
     public string RunningTag { get; set; } = "Running";
-    public string CountOkTag { get; set; } = "CountOK";
-    public string CountNgTag { get; set; } = "CountNG";
 }

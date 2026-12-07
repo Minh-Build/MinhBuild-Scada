@@ -24,6 +24,9 @@ public sealed class TagState
 
     public DateTime Timestamp { get; internal set; }
 
+    /// <summary>Giá trị chuỗi (chỉ kiểu String).</summary>
+    public string Text { get; internal set; } = "";
+
     public bool IsOn => IsGood && Value != 0;
 
     public string DisplayValue
@@ -32,6 +35,7 @@ public sealed class TagState
         {
             if (!IsGood) return "---";
             if (Definition.DataType == TagDataType.Bool) return Value != 0 ? "ON" : "OFF";
+            if (Definition.DataType == TagDataType.String) return Text;
             return Value.ToString("F" + DisplayDecimals, CultureInfo.InvariantCulture);
         }
     }

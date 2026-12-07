@@ -66,6 +66,15 @@ public sealed class DeviceService : IAsyncDisposable
     private volatile string? _lastError;
     private volatile string? _heartbeatError;
 
+    // Heartbeat PLC → PC
+    private readonly int _plcBeatOffset = -1;
+    private bool _beatInit;
+    private short _lastBeatValue;
+    private long _lastBeatTicks;
+    private long _beatCount;
+    private DateTime _lastBeatTime;
+    private DateTime _lastAliveTime;
+
     public DeviceService(DeviceConfig config, IPlc plc, ILogger<DeviceService>? log = null)
     {
         Config = config;
@@ -99,6 +108,10 @@ public sealed class DeviceService : IAsyncDisposable
             && config.HeartbeatOffset < ww.Length)
             _heartbeat = ww.Start.Offset(config.HeartbeatOffset);
 
+        if (config.PlcHeartbeatOffset >= 0 && _ranges.TryGetValue(RangeKind.ReadWord, out var rw)
+            && config.PlcHeartbeatOffset < rw.Length)
+            _plcBeatOffset = config.PlcHeartbeatOffset;
+
         int skipped = config.Tags.Count - _tags.Count;
         if (skipped > 0) _configErrors.Add($"{skipped} tag cấu hình sai đã bị bỏ qua");
         foreach (var e in _configErrors) _log.LogWarning("[{Plc}] {Error}", config.Name, e);
@@ -112,6 +125,30 @@ public sealed class DeviceService : IAsyncDisposable
     public string Name => Config.Name;
     public string PlcName => _plc.Name;
     public bool IsConnected => _plc.IsConnected;
+
+    /// <summary>Có dùng heartbeat PLC → PC (word PLC tự tăng) để xác định kết nối.</summary>
+    public bool UsesPlcHeartbeat => _plcBeatOffset >= 0;
+
+    /// <summary>
+    /// Kết nối thật sự còn sống: mạng thông VÀ (nếu dùng) heartbeat PLC vẫn thay đổi trong thời gian chờ.
+    /// PLC STOP / chương trình treo → heartbeat đứng → IsAlive = false dù mạng vẫn thông.
+    /// </summary>
+    public bool IsAlive => _plc.IsConnected
+        && (!UsesPlcHeartbeat || Environment.TickCount64 - Interlocked.Read(ref _lastBeatTicks) <= Config.PlcHeartbeatTimeoutMs);
+
+    /// <summary>Số lần heartbeat PLC đã thay đổi (giao diện nháy chấm xanh mỗi lần tăng).</summary>
+    public long BeatCount => Interlocked.Read(ref _beatCount);
+
+    /// <summary>Lần cuối heartbeat PLC thay đổi.</summary>
+    public DateTime LastBeatTime => _lastBeatTime;
+
+    /// <summary>Lần cuối đọc được dữ liệu khi kết nối còn sống ("số liệu lúc ...").</summary>
+    public DateTime LastAliveTime => _lastAliveTime;
+
+    /// <summary>Lý do mất kết nối để hiển thị. Null = đang sống.</summary>
+    public string? LostReason => IsAlive ? null
+        : _plc.IsConnected ? "PLC không gửi heartbeat (PLC STOP hoặc chương trình dừng)"
+        : LastError ?? "Đang kết nối...";
     public string? LastError => _lastError;
     public bool HasConnectedOnce { get; private set; }
 
@@ -186,6 +223,8 @@ public sealed class DeviceService : IAsyncDisposable
                     HasConnectedOnce = true;
                     _lastError = null;
                     foreach (var r in _ranges.Values) r.NextDueTicks = 0;
+                    _beatInit = false;
+                    Interlocked.Exchange(ref _lastBeatTicks, Environment.TickCount64); // cho PLC thời gian gửi heartbeat đầu
                     _log.LogInformation("[{Plc}] Đã kết nối {Name}", Name, _plc.Name);
                 }
 
@@ -260,17 +299,34 @@ public sealed class DeviceService : IAsyncDisposable
         range.ReadCount++;
         range.IsGood = true;
 
+        if (range.Kind == RangeKind.ReadWord && _plcBeatOffset >= 0) CheckPlcHeartbeat(range.Words[_plcBeatOffset], range.LastReadTime);
+        if (IsAlive) _lastAliveTime = range.LastReadTime;
+
         if (!_tagsByRange.TryGetValue(range.Kind, out var list)) return;
         var now = range.LastReadTime;
         bool bitRange = RangeMath.IsBitRange(range.Kind);
         foreach (var (tag, offset) in list)
         {
+            if (tag.Definition.DataType == TagDataType.String)
+                tag.Text = TagCodec.DecodeString(range.Words.AsSpan(offset, tag.Definition.Length));
             tag.Value = bitRange
                 ? (range.GetBit(offset) ? 1 : 0)
                 : TagCodec.Decode(tag.Definition, range.Words.AsSpan(offset, tag.Definition.Length));
             tag.IsGood = true;
             tag.Timestamp = now;
         }
+    }
+
+    private void CheckPlcHeartbeat(short value, DateTime now)
+    {
+        if (_beatInit && value == _lastBeatValue) return;
+        bool first = !_beatInit;
+        _beatInit = true;
+        _lastBeatValue = value;
+        if (first) return; // giá trị đầu tiên chưa chứng minh PLC đang chạy
+        Interlocked.Exchange(ref _lastBeatTicks, Environment.TickCount64);
+        Interlocked.Increment(ref _beatCount);
+        _lastBeatTime = now;
     }
 
     private async Task HeartbeatAsync(CancellationToken ct)

@@ -1,5 +1,18 @@
 # Nhật ký thay đổi
 
+## 0.3.0 - 2026-12-07
+**Trang Tổng quan dạng thẻ trạm + bản đồ trạm chuẩn + chương trình PLC mẫu R02CPU.**
+- Trang Tổng quan mới: lưới thẻ trạm tự co giãn theo màn hình, trạm bất thường tự lên đầu, bấm thẻ mở Chi tiết trạm.
+- Thẻ trạm theo bản chốt: tiêu đề "Trạm – Công đoạn", model, trạng thái AUTO / MANUAL / HEAVY ALARM / KHÔNG RÕ,
+  biểu tượng Light alarm, chấm heartbeat nháy theo nhịp PLC, 4 số liệu (vào, ra, cycle time, tỉ lệ vận hành), hao hụt,
+  dòng alarm (mã, nội dung, thời gian, đã/chưa xác nhận). Mất kết nối: viền nét đứt, số liệu mờ, "số liệu lúc ...".
+- Heartbeat PLC → PC: word W0 do PLC tăng mỗi giây; đứng quá 3 s = mất kết nối (bắt được cả PLC STOP).
+- Alarm mất kết nối giữ thêm 10 s sau khi kết nối lại (mạng chập chờn không sinh hàng loạt alarm).
+- Kiểu tag mới String (chuỗi ASCII như lệnh $MOV) cho mã model; Excel có cột Chars.
+- Bản đồ trạm chuẩn (StationTemplate) + tài liệu docs/PLC_Interface.md + project GX Works3 mẫu R02CPU.
+- PLC có thêm trường Công đoạn; Cài đặt có ô Heartbeat PLC.
+- Menu: Tổng quan (thẻ trạm) → Chi tiết trạm → Giám sát PLC → ...
+
 ## 0.2.0 - 2026-12-05
 **Cấu trúc mới: dải dữ liệu + nhiều PLC + phân quyền.**
 - Dải dữ liệu chuẩn cho mỗi PLC: Đọc Bit (B), Ghi Bit (B), Đọc Word (W), Ghi Word (W), Alarm (B hoặc W, 16 alarm/word).

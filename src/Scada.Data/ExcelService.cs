@@ -19,7 +19,7 @@ public static class ExcelService
     private static readonly string[] TagColumns =
     [
         "Name", "Range", "Offset", "DataType", "Unit", "Scale", "Decimals", "Description", "Group",
-        "Dashboard", "Log", "Min", "Max", "WriteLevel", "ButtonMode", "Address",
+        "Dashboard", "Log", "Min", "Max", "WriteLevel", "ButtonMode", "Chars", "Address",
     ];
 
     private static readonly string[] AlarmColumns = ["No", "Text", "Severity", "Address"];
@@ -54,6 +54,8 @@ public static class ExcelService
             c++;
             ws.Cell(row, c++).Value = t.WriteLevel.ToString();
             ws.Cell(row, c++).Value = t.ButtonMode.ToString();
+            if (t.DataType == TagDataType.String) ws.Cell(row, c).Value = t.Chars;
+            c++;
             ws.Cell(row, c).Value = PlcAddress.TryParse(device.GetRange(t.Range).Start, out var start)
                 ? RangeMath.TagAddress(start, t) : "";
             row++;
@@ -81,7 +83,8 @@ public static class ExcelService
             $"Dải: Đọc Bit {device.ReadBit.Start}, Ghi Bit {device.WriteBit.Start}, Đọc Word {device.ReadWord.Start}, Ghi Word {device.WriteWord.Start}, Alarm {device.Alarm.Start}",
             "Range: ReadBit / WriteBit / ReadWord / WriteWord",
             "Offset: vị trí trong dải, tính từ 0 (dải Bit: số bit; dải Word: số word)",
-            "DataType: Bool (dải Bit) / Int16 / Int32 / Float (dải Word; Int32, Float chiếm 2 word)",
+            "DataType: Bool (dải Bit) / Int16 / Int32 / Float / String (dải Word; Int32, Float chiếm 2 word; String chiếm Chars/2 word)",
+            "Chars: số ký tự của tag kiểu String (ví dụ model 20 ký tự = 10 word)",
             "Scale: hệ số nhân (0.01 = 2 số lẻ). Decimals: số lẻ hiển thị, trống = tự động",
             "Dashboard / Log: TRUE hoặc FALSE",
             "Min / Max: giới hạn khi ghi (dải Ghi Word), trống = không giới hạn",
@@ -156,13 +159,17 @@ public static class ExcelService
             var mode = ButtonMode.Pulse;
             if (Text(r, "ButtonMode") is { Length: > 0 } bm && !Enum.TryParse(bm, true, out mode)) { errors.Add($"{where}: ButtonMode '{bm}' không hợp lệ"); continue; }
 
+            int chars = 16;
+            if (Text(r, "Chars") is { Length: > 0 } ch && (!int.TryParse(ch, out chars) || chars is < 1 or > 128))
+            { errors.Add($"{where}: Chars phải từ 1 đến 128"); continue; }
+
             tags.Add(new TagDefinition
             {
                 Name = name, Range = range, Offset = offset, DataType = type,
                 Unit = Text(r, "Unit"), Scale = scale, Decimals = decimals,
                 Description = Text(r, "Description"), Group = Text(r, "Group"),
                 ShowOnDashboard = ParseBool(Text(r, "Dashboard")), LogHistory = ParseBool(Text(r, "Log")),
-                Min = min, Max = max, WriteLevel = level, ButtonMode = mode,
+                Min = min, Max = max, WriteLevel = level, ButtonMode = mode, Chars = chars,
             });
         }
     }

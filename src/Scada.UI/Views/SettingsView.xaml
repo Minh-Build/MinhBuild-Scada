@@ -75,7 +75,8 @@
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="Bật" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="50"/>
                             <DataGridTextColumn Header="Mã" Binding="{Binding Id}" Width="90" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTextColumn Header="Tên PLC" Binding="{Binding Name}" Width="*" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTextColumn Header="Tên PLC" Binding="{Binding Name}" Width="160" EditingElementStyle="{StaticResource EditCell}"/>
+                            <DataGridTextColumn Header="Công đoạn" Binding="{Binding Process}" Width="*" EditingElementStyle="{StaticResource EditCell}"/>
                             <DataGridTemplateColumn Header="Loại" Width="170">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -143,7 +144,11 @@
                         <TextBlock Text="Heartbeat (vị trí trong dải Ghi Word):" VerticalAlignment="Center" Margin="0,0,8,0"/>
                         <TextBox Width="70" Text="{Binding HeartbeatOffset}" IsReadOnly="{Binding IsReadOnly}"/>
                         <TextBlock Text="{Binding HeartbeatAddress, StringFormat='→ {0}'}" VerticalAlignment="Center" Margin="10,0,0,0" FontWeight="SemiBold"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="PC tăng giá trị mỗi giây để PLC biết PC còn chạy. -1 = tắt."/>
+                        <TextBlock Style="{StaticResource Hint}" Text="PC tăng mỗi giây để PLC biết PC còn chạy. -1 = tắt."/>
+                        <TextBlock Text="Heartbeat PLC (vị trí trong dải Đọc Word):" VerticalAlignment="Center" Margin="24,0,8,0"/>
+                        <TextBox Width="70" Text="{Binding PlcHeartbeatOffset}" IsReadOnly="{Binding IsReadOnly}"/>
+                        <TextBlock Text="{Binding PlcHeartbeatAddress, StringFormat='→ {0}'}" VerticalAlignment="Center" Margin="10,0,0,0" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="PLC tăng mỗi giây; đứng quá 3 s = mất kết nối."/>
                     </StackPanel>
 
                     <TextBlock Grid.Row="3" Text="Xem trước địa chỉ tag (vàng = sẽ thay đổi khi lưu)" Style="{StaticResource SectionTitle}"/>

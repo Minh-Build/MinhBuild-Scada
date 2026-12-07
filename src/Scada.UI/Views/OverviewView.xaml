@@ -1,0 +1,241 @@
+<UserControl x:Class="Scada.UI.Views.OverviewView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Scada.UI.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:OverviewViewModel}">
+    <UserControl.Resources>
+        <!-- Màu thẻ trạm (bản chốt) -->
+        <SolidColorBrush x:Key="StAuto" Color="#22C55E"/>
+        <SolidColorBrush x:Key="StManual" Color="#3B82F6"/>
+        <SolidColorBrush x:Key="StHeavy" Color="#EF4444"/>
+        <SolidColorBrush x:Key="StLost" Color="#64748B"/>
+        <SolidColorBrush x:Key="StLight" Color="#F59E0B"/>
+
+        <Style x:Key="SumLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}"/>
+        </Style>
+        <Style x:Key="SumValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style x:Key="ValLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}"/>
+        </Style>
+        <Style x:Key="ValText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+
+        <!-- Nút trong suốt bọc thẻ: bấm thẻ = mở Chi tiết trạm -->
+        <Style x:Key="CardButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <ContentPresenter/>
+                            <Border x:Name="Hover" CornerRadius="10" BorderThickness="2" BorderBrush="#7DD3FC" Opacity="0" Margin="-3"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Hover" Property="Opacity" Value="0.6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="StationCard" DataType="{x:Type vm:StationCardViewModel}">
+            <Button Style="{StaticResource CardButton}" Margin="0,0,16,16" MaxWidth="520" HorizontalAlignment="Stretch"
+                    Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}" ToolTip="Bấm để xem chi tiết trạm">
+                <Grid>
+                    <Border Background="{StaticResource PanelBrush}" CornerRadius="10"/>
+                    <Rectangle x:Name="Frame" RadiusX="10" RadiusY="10" StrokeThickness="3" Stroke="{StaticResource StAuto}"/>
+                    <StackPanel Margin="18,14,18,16">
+                        <!-- Tiêu đề + Light alarm + trạng thái + chấm heartbeat -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <Border Grid.Column="1" Background="#78350F" CornerRadius="5" Padding="7,3" Margin="8,0,0,0"
+                                    VerticalAlignment="Center" ToolTip="Light alarm: máy vẫn chạy"
+                                    Visibility="{Binding HasLight, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="M 6.5,1 L 12.5,12 L 0.5,12 Z M 6.5,5 L 6.5,8.5 M 6.5,10 L 6.5,10.5" Stroke="#FDE68A"
+                                          StrokeThickness="1.6" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding LightCount}" Foreground="#FDE68A" FontWeight="Bold" FontSize="13" Margin="5,0,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="Chip" Grid.Column="2" CornerRadius="5" Padding="11,4" Margin="8,0,0,0" BorderThickness="1"
+                                    Background="#14532D" BorderBrush="{StaticResource StAuto}" VerticalAlignment="Center">
+                                <TextBlock x:Name="ChipText" Text="{Binding StateText}" FontSize="13" FontWeight="Bold" Foreground="#BBF7D0"/>
+                            </Border>
+                            <Ellipse x:Name="Dot" Grid.Column="3" Width="15" Height="15" Margin="12,0,0,0" VerticalAlignment="Center"
+                                     Fill="#166534" ToolTip="Heartbeat PLC: nháy xanh = đang kết nối, xám = mất kết nối"/>
+                        </Grid>
+                        <TextBlock Text="{Binding Model, StringFormat='Model: {0}'}" FontFamily="Consolas" FontSize="13"
+                                   Foreground="{StaticResource SubTextBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+
+                        <!-- 4 số liệu -->
+                        <UniformGrid x:Name="Values" Columns="4" Margin="0,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Số lượng vào" Style="{StaticResource ValLabel}"/>
+                                <TextBlock Text="{Binding InText}" Style="{StaticResource ValText}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Số lượng ra" Style="{StaticResource ValLabel}"/>
+                                <TextBlock Text="{Binding OutText}" Style="{StaticResource ValText}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Cycle time" Style="{StaticResource ValLabel}"/>
+                                <TextBlock Text="{Binding CycleText}" Style="{StaticResource ValText}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Tỉ lệ vận hành" Style="{StaticResource ValLabel}"/>
+                                <TextBlock Text="{Binding AvailabilityText}" Style="{StaticResource ValText}"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <StackPanel x:Name="LossRow" Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="Hao hụt " Style="{StaticResource ValLabel}"/>
+                            <TextBlock x:Name="LossValue" Text="{Binding LossText}" FontSize="12" FontWeight="Bold"/>
+                        </StackPanel>
+
+                        <!-- Dòng thông báo / alarm -->
+                        <Border x:Name="Msg" CornerRadius="6" Padding="10,7" Margin="0,10,0,0" Background="#1E242B">
+                            <TextBlock x:Name="MsgText" Text="{Binding Message}" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{StaticResource SubTextBrush}" TextTrimming="CharacterEllipsis"/>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Button>
+            <DataTemplate.Triggers>
+                <!-- Trạng thái máy: viền + chữ góc phải -->
+                <DataTrigger Binding="{Binding State}" Value="Manual">
+                    <Setter TargetName="Frame" Property="Stroke" Value="{StaticResource StManual}"/>
+                    <Setter TargetName="Chip" Property="Background" Value="#1E3A8A"/>
+                    <Setter TargetName="Chip" Property="BorderBrush" Value="#60A5FA"/>
+                    <Setter TargetName="ChipText" Property="Foreground" Value="#BFDBFE"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Heavy">
+                    <Setter TargetName="Frame" Property="Stroke" Value="{StaticResource StHeavy}"/>
+                    <Setter TargetName="Chip" Property="Background" Value="#DC2626"/>
+                    <Setter TargetName="Chip" Property="BorderBrush" Value="#FCA5A5"/>
+                    <Setter TargetName="ChipText" Property="Foreground" Value="White"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BlinkDim}" Value="True">
+                    <Setter TargetName="Frame" Property="Stroke" Value="#5B1414"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Lost">
+                    <Setter TargetName="Frame" Property="Stroke" Value="{StaticResource StLost}"/>
+                    <Setter TargetName="Frame" Property="StrokeDashArray" Value="3 2"/>
+                    <Setter TargetName="Chip" Property="Background" Value="Transparent"/>
+                    <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource StLost}"/>
+                    <Setter TargetName="ChipText" Property="Foreground" Value="#94A3B8"/>
+                    <Setter TargetName="Values" Property="Opacity" Value="0.4"/>
+                    <Setter TargetName="LossRow" Property="Opacity" Value="0.4"/>
+                </DataTrigger>
+                <!-- Chấm heartbeat: sáng theo nhịp PLC, xám đứng yên khi mất kết nối -->
+                <DataTrigger Binding="{Binding Pulse}" Value="True">
+                    <Setter TargetName="Dot" Property="Fill" Value="#4ADE80"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsAlive}" Value="False">
+                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource StLost}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding LossHigh}" Value="True">
+                    <Setter TargetName="LossValue" Property="Foreground" Value="#F87171"/>
+                </DataTrigger>
+                <!-- Dòng thông báo -->
+                <DataTrigger Binding="{Binding MessageKind}" Value="Info">
+                    <Setter TargetName="Msg" Property="Background" Value="#172554"/>
+                    <Setter TargetName="MsgText" Property="Foreground" Value="#BFDBFE"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MessageKind}" Value="Light">
+                    <Setter TargetName="Msg" Property="Background" Value="#451A03"/>
+                    <Setter TargetName="MsgText" Property="Foreground" Value="#FDE68A"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MessageKind}" Value="Heavy">
+                    <Setter TargetName="Msg" Property="Background" Value="#7F1D1D"/>
+                    <Setter TargetName="MsgText" Property="Foreground" Value="#FEE2E2"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MessageKind}" Value="Lost">
+                    <Setter TargetName="Msg" Property="Background" Value="#2A313A"/>
+                    <Setter TargetName="MsgText" Property="Foreground" Value="#CBD5E1"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Tiêu đề + tóm tắt -->
+        <Grid DockPanel.Dock="Top" Margin="0,0,16,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Tổng quan trạm" Style="{StaticResource PageTitle}" Margin="0"/>
+                <TextBlock Text="Bấm vào thẻ để xem chi tiết trạm. Trạm có alarm hoặc mất kết nối tự lên đầu."
+                           Style="{StaticResource Caption}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="16,8" MinWidth="120">
+                    <StackPanel>
+                        <TextBlock Text="Kết nối" Style="{StaticResource SumLabel}"/>
+                        <TextBlock Text="{Binding SummaryAlive}" Style="{StaticResource SumValue}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="16,8" MinWidth="120">
+                    <StackPanel>
+                        <TextBlock Text="Heavy alarm" Style="{StaticResource SumLabel}"/>
+                        <TextBlock Text="{Binding HeavyCount}" Style="{StaticResource SumValue}" Foreground="#F87171"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="16,8" MinWidth="120">
+                    <StackPanel>
+                        <TextBlock Text="Light alarm" Style="{StaticResource SumLabel}"/>
+                        <TextBlock Text="{Binding LightCount}" Style="{StaticResource SumValue}" Foreground="#FBBF24"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="16,8" MinWidth="120">
+                    <StackPanel>
+                        <TextBlock Text="Đang AUTO" Style="{StaticResource SumLabel}"/>
+                        <TextBlock Text="{Binding AutoCount}" Style="{StaticResource SumValue}" Foreground="#4ADE80"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0" Padding="16,8" MinWidth="120">
+                    <StackPanel>
+                        <TextBlock Text="Mất kết nối" Style="{StaticResource SumLabel}"/>
+                        <TextBlock Text="{Binding LostCount}" Style="{StaticResource SumValue}" Foreground="#94A3B8"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- Lưới tự co giãn -->
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Stations}" ItemTemplate="{StaticResource StationCard}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid VerticalAlignment="Top"
+                                     Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource WidthToColumns}, ConverterParameter=396}"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

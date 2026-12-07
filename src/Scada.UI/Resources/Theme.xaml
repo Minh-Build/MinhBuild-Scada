@@ -28,6 +28,8 @@
     <conv:BoolToBrushConverter x:Key="AlarmLampBrush" OnBrush="ErrorBrush" OffBrush="OkBrush"/>
     <conv:SeverityToBrushConverter x:Key="SeverityBrush"/>
     <conv:MachineStateToBrushConverter x:Key="StateBrush"/>
+    <conv:PageKeyConverter x:Key="PageKey"/>
+    <conv:WidthToColumnsConverter x:Key="WidthToColumns"/>
 
     <!-- ===== Chữ ===== -->
     <Style x:Key="PageTitle" TargetType="TextBlock">

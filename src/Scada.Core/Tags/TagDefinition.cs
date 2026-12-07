@@ -10,6 +10,7 @@ public enum TagDataType
     Int16,  // 1 word
     Int32,  // 2 word, word thấp trước
     Float,  // 2 word, số thực 32-bit
+    String, // chuỗi ASCII, 2 ký tự/word (byte thấp trước), số ký tự = Chars
 }
 
 public enum AlarmSeverity
@@ -64,12 +65,17 @@ public sealed class TagDefinition
     /// <summary>Kiểu nút (chỉ dải Ghi Bit).</summary>
     public ButtonMode ButtonMode { get; set; } = ButtonMode.Pulse;
 
+    /// <summary>Số ký tự tối đa (chỉ kiểu String), ví dụ mã model 20 ký tự = 10 word.</summary>
+    public int Chars { get; set; } = 16;
+
     [JsonIgnore] public string DisplayName => string.IsNullOrWhiteSpace(Description) ? Name : Description;
     [JsonIgnore] public bool IsWritable => Range is RangeKind.WriteBit or RangeKind.WriteWord;
     [JsonIgnore] public bool IsBitRange => Range is RangeKind.ReadBit or RangeKind.WriteBit;
 
-    /// <summary>Số điểm chiếm trong dải: 1 bit, hoặc 1–2 word.</summary>
-    [JsonIgnore] public int Length => IsBitRange ? 1 : DataType.WordLength();
+    /// <summary>Số điểm chiếm trong dải: 1 bit, hoặc số word theo kiểu dữ liệu.</summary>
+    [JsonIgnore] public int Length => IsBitRange ? 1
+        : DataType == TagDataType.String ? (Math.Clamp(Chars, 1, 128) + 1) / 2
+        : DataType.WordLength();
 
     public TagDefinition Clone() => (TagDefinition)MemberwiseClone();
 }

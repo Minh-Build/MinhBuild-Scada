@@ -92,6 +92,8 @@ public static class DeviceValidator
                 continue;
             }
             if (t.Scale == 0) errors.Add($"Tag '{tagName}': Scale không được bằng 0");
+            if (t.DataType == TagDataType.String && t.Chars is < 1 or > 128)
+                errors.Add($"Tag '{tagName}': số ký tự (Chars) phải từ 1 đến 128");
             if (t.Min is { } min && t.Max is { } maxV && min > maxV) errors.Add($"Tag '{tagName}': Min lớn hơn Max");
             for (int k = 0; k < t.Length; k++)
             {
@@ -109,6 +111,15 @@ public static class DeviceValidator
                 errors.Add($"Heartbeat +{d.HeartbeatOffset} nằm ngoài dải Ghi Word");
             else if (used.TryGetValue((RangeKind.WriteWord, d.HeartbeatOffset), out var other))
                 errors.Add($"Heartbeat +{d.HeartbeatOffset} trùng vị trí với tag '{other}'");
+        }
+
+        // Heartbeat PLC nằm trong dải Đọc Word
+        if (d.PlcHeartbeatOffset >= 0)
+        {
+            if (d.PlcHeartbeatOffset >= d.ReadWord.Length)
+                errors.Add($"Heartbeat PLC +{d.PlcHeartbeatOffset} nằm ngoài dải Đọc Word");
+            if (d.PlcHeartbeatTimeoutMs is < 1000 or > 60000)
+                errors.Add("Thời gian chờ heartbeat PLC phải từ 1000 đến 60000 ms");
         }
 
         // ----- Alarm -----

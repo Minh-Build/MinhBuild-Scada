@@ -74,8 +74,22 @@ tools/             build.bat, run.bat, publish.bat, git_commit.bat
 - Mọi thao tác thay đổi đều ghi nhật ký (bảng audit trong history.db).
 - Tài khoản mặc định admin/admin, bắt buộc đổi mật khẩu lần đầu.
 
+## Bản đồ trạm chuẩn (từ v0.3) — xem `docs/PLC_Interface.md`
+- Mọi trạm dùng chung một bản đồ (`Scada.Core/Devices/StationTemplate.cs`) và chung chương trình PLC mẫu; chỉ khác IP/port.
+- Đọc Bit B0: Running, B1 AutoMode · Ghi Bit B100: Start, B101 Stop, B102 Reset lỗi, B103 Chọn Auto, B104 Xóa bộ đếm.
+- Đọc Word W0: heartbeat PLC, W2–W3 số vào, W4–W5 số ra (Int32), W6 CT, W7 CT chuẩn (×0.1 s), W8 tỉ lệ vận hành (×0.1 %), W10–W19 model (chuỗi 20 ký tự).
+- Alarm W200: Error = Heavy (máy dừng, viền đỏ nháy đến khi xác nhận) · Warning = Light (máy vẫn chạy, dải vàng). Bit 15 = PLC mất heartbeat SCADA.
+- CPU chuẩn: R02CPU. Cổng Ethernet CPU, MC Protocol 3E binary, bật Enable All (SLMP).
+
+## Thẻ trạm (trang Tổng quan, từ v0.3)
+- Mỗi kênh một nghĩa: viền + chữ góc phải = trạng thái máy (AUTO xanh lá · MANUAL xanh dương · HEAVY đỏ · KHÔNG RÕ xám nét đứt);
+  chấm góc phải = kết nối (xanh nháy theo heartbeat PLC, xám đứng yên); độ sáng số liệu = độ mới; dải đáy = alarm/thông báo.
+- Lưới tự co giãn: thẻ 380–520 px, số cột = độ rộng ÷ ~396. Bất thường lên đầu (Heavy → mất kết nối → Light). Bấm thẻ → Chi tiết trạm.
+
 ## Tiêu chuẩn bắt tay PC ↔ PLC
-- Heartbeat: PC tăng word heartbeat (dải Ghi Word +0) mỗi giây. PLC thấy đứng yên > 3 s thì báo lỗi PC.
+- Heartbeat PC → PLC: PC tăng word heartbeat (dải Ghi Word +0) mỗi giây. PLC thấy đứng yên > 5 s thì bật alarm bit 15.
+- Heartbeat PLC → PC: PLC tăng W0 mỗi giây (SM412 → INCP). SCADA thấy đứng yên > 3 s = MẤT KẾT NỐI (kể cả PLC STOP mà mạng vẫn thông),
+  sinh alarm "Mất kết nối PLC" (Heavy); alarm chỉ tắt khi đã kết nối lại liên tục 10 s.
 - Nút nhấn: PC ghi 1 vào bit, PLC xử lý xong tự reset về 0.
 - Alarm: bit = 1 là đang lỗi, nằm trong dải Alarm.
 - Trigger vision (sắp tới): PLC bật Trigger → PC bật Busy → chụp/xử lý → ghi OK/NG + dữ liệu → bật Done → PLC tắt Trigger → PC tắt Done.

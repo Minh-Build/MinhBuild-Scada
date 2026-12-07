@@ -6,7 +6,7 @@ namespace Scada.UI.ViewModels;
 
 public enum MachineState { Offline, Stopped, Running, Warning, Error }
 
-/// <summary>Trang Tổng quan của PLC đang chọn: trạng thái máy, sản lượng, thông số, nút điều khiển.</summary>
+/// <summary>Trang Chi tiết trạm (PLC đang chọn): trạng thái máy, sản lượng, thông số, nút điều khiển.</summary>
 public sealed class DashboardViewModel : ObservableObject
 {
     private readonly MainViewModel _main;
@@ -43,7 +43,7 @@ public sealed class DashboardViewModel : ObservableObject
         bool hasWarning = alarms.Any(a => a.IsActive && a.Severity == AlarmSeverity.Warning);
         bool running = _main.FindTag(dash.RunningTag)?.IsOn == true;
 
-        (State, StateText) = (device?.IsConnected == true, hasError, running, hasWarning) switch
+        (State, StateText) = (device?.Service.IsAlive == true, hasError, running, hasWarning) switch
         {
             (false, _, _, _) => (MachineState.Offline, device?.Enabled == false ? "ĐÃ TẮT" : "MẤT KẾT NỐI"),
             (_, true, _, _) => (MachineState.Error, "LỖI"),
@@ -52,11 +52,11 @@ public sealed class DashboardViewModel : ObservableObject
             _ => (MachineState.Stopped, "DỪNG"),
         };
 
-        if (_main.FindTag(dash.CountOkTag) is { IsGood: true } ok && _main.FindTag(dash.CountNgTag) is { IsGood: true } ng)
+        var card = device?.Service.Config.Card;
+        if (card is not null && _main.FindTag(card.InTag) is { IsGood: true } inTag && _main.FindTag(card.OutTag) is { IsGood: true } outTag)
         {
-            double total = ok.Value + ng.Value;
-            TotalText = total.ToString("0");
-            YieldText = total > 0 ? (ok.Value / total * 100).ToString("0.0") + " %" : "---";
+            TotalText = inTag.Value.ToString("N0");
+            YieldText = inTag.Value > 0 ? (outTag.Value / inTag.Value * 100).ToString("0.0") + " %" : "---";
         }
         else
         {

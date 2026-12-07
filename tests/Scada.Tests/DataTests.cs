@@ -33,12 +33,13 @@ public sealed class DataTests : IDisposable
         Assert.Equal(device.Tags.Count, result.Tags.Count);
         Assert.Equal(device.Alarms.Count, result.Alarms.Count);
 
-        var temp = result.Tags.Single(t => t.Name == "TempSet");
-        Assert.Equal(RangeKind.WriteWord, temp.Range);
-        Assert.Equal(12, temp.Offset);
-        Assert.Equal(TagDataType.Float, temp.DataType);
-        Assert.Equal(90.0, temp.Max!.Value);
-        Assert.Equal(Scada.Core.Security.UserLevel.Engineer, temp.WriteLevel);
+        var model = result.Tags.Single(t => t.Name == "Model");
+        Assert.Equal(RangeKind.ReadWord, model.Range);
+        Assert.Equal(16, model.Offset);
+        Assert.Equal(TagDataType.String, model.DataType);
+        Assert.Equal(20, model.Chars);
+        Assert.Equal(TagDataType.Int32, result.Tags.Single(t => t.Name == "CountIn").DataType);
+        Assert.Equal(Scada.Core.Security.UserLevel.Engineer, result.Tags.Single(t => t.Name == "BtnResetCount").WriteLevel);
         Assert.Equal(ButtonMode.Toggle, result.Tags.Single(t => t.Name == "AutoSelect").ButtonMode);
         Assert.Equal(AlarmSeverity.Warning, result.Alarms.Single(a => a.No == 1).Severity);
 

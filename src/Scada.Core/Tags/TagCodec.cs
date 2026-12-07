@@ -9,6 +9,7 @@ public static class TagCodec
         TagDataType.Int16 => words[0] * def.Scale,
         TagDataType.Int32 => ToInt32(words[0], words[1]) * def.Scale,
         TagDataType.Float => BitConverter.Int32BitsToSingle(ToInt32(words[0], words[1])) * def.Scale,
+        TagDataType.String => 0,
         _ => throw new NotSupportedException(def.DataType.ToString()),
     };
 
@@ -40,9 +41,40 @@ public static class TagCodec
             case TagDataType.Float:
                 return Split(BitConverter.SingleToInt32Bits((float)raw));
 
+            case TagDataType.String:
+                throw new NotSupportedException("Chưa hỗ trợ ghi tag kiểu chuỗi");
+
             default:
                 throw new NotSupportedException(def.DataType.ToString());
         }
+    }
+
+    /// <summary>Đọc chuỗi ASCII từ word PLC (byte thấp = ký tự đầu, dừng ở ký tự 0), như lệnh $MOV.</summary>
+    public static string DecodeString(ReadOnlySpan<short> words)
+    {
+        var chars = new char[words.Length * 2];
+        int n = 0;
+        foreach (var w in words)
+        {
+            int lo = w & 0xFF, hi = (w >> 8) & 0xFF;
+            if (lo == 0) break;
+            chars[n++] = lo is >= 32 and < 127 ? (char)lo : '?';
+            if (hi == 0) break;
+            chars[n++] = hi is >= 32 and < 127 ? (char)hi : '?';
+        }
+        return new string(chars, 0, n).Trim();
+    }
+
+    /// <summary>Ghi chuỗi ASCII thành word PLC (dùng cho mô phỏng và test).</summary>
+    public static short[] EncodeString(string text, int words)
+    {
+        var packed = new int[words];
+        for (int i = 0; i < text.Length && i < words * 2; i++)
+        {
+            int b = text[i] < 128 ? text[i] : '?';
+            packed[i / 2] |= i % 2 == 0 ? b : b << 8;
+        }
+        return packed.Select(w => unchecked((short)w)).ToArray();
     }
 
     private static int ToInt32(short low, short high) => (ushort)low | (high << 16);

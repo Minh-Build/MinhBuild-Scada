@@ -204,6 +204,22 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    public int PlcHeartbeatOffset
+    {
+        get => Selected?.PlcHeartbeatOffset ?? -1;
+        set
+        {
+            if (Selected is null || Selected.PlcHeartbeatOffset == value) return;
+            Selected.PlcHeartbeatOffset = value;
+            OnPropertyChanged();
+            OnChanged();
+        }
+    }
+
+    public string PlcHeartbeatAddress =>
+        Selected is { PlcHeartbeatOffset: >= 0 } s && PlcAddress.TryParse(s.ReadWord.Start, out var rw)
+            ? rw.Offset(s.PlcHeartbeatOffset).ToString() : "Tắt";
+
     public string HeartbeatAddress =>
         Selected is { HeartbeatOffset: >= 0 } s && PlcAddress.TryParse(s.WriteWord.Start, out var ws)
             ? ws.Offset(s.HeartbeatOffset).ToString() : "Tắt";
@@ -239,6 +255,7 @@ public sealed class SettingsViewModel : ObservableObject
         RefreshPreview();
         foreach (var a in AlarmRows) a.RefreshAddress();
         OnPropertyChanged(nameof(HeartbeatAddress));
+        OnPropertyChanged(nameof(PlcHeartbeatAddress));
         OnPropertyChanged(nameof(AlarmSummary));
         Errors = string.Join("\n", DeviceValidator.ValidateAll(Devices.ToList()));
     }
@@ -270,6 +287,8 @@ public sealed class SettingsViewModel : ObservableObject
         }
         OnPropertyChanged(nameof(HeartbeatOffset));
         OnPropertyChanged(nameof(HeartbeatAddress));
+        OnPropertyChanged(nameof(PlcHeartbeatOffset));
+        OnPropertyChanged(nameof(PlcHeartbeatAddress));
         OnPropertyChanged(nameof(AlarmSummary));
         RefreshPreview();
     }
@@ -297,7 +316,7 @@ public sealed class SettingsViewModel : ObservableObject
         // PLC mới: sao chép tag/alarm/dải của PLC đang chọn (máy giống nhau chỉ cần đổi IP)
         var template = Selected?.Clone() ?? DemoDevice.Create();
         template.Id = $"PLC{n}";
-        template.Name = $"Máy {n:00}";
+        template.Name = $"Trạm {n:00}";
         Devices.Add(template);
         Selected = template;
         OnChanged();
@@ -424,6 +443,7 @@ public sealed class SettingsViewModel : ObservableObject
             if (o is null) { changes.Add($"Thêm PLC {n.Name} ({n.Id}, {n.Type} {n.IpAddress}:{n.Port})"); continue; }
             string p = $"[{n.Name}]";
             if (o.Name != n.Name) changes.Add($"{p} Đổi tên: {o.Name} → {n.Name}");
+            if (o.Process != n.Process) changes.Add($"{p} Công đoạn: {o.Process} → {n.Process}");
             if (o.Enabled != n.Enabled) changes.Add($"{p} {(n.Enabled ? "Bật" : "Tắt")} truyền thông");
             if (o.Type != n.Type || o.IpAddress != n.IpAddress || o.Port != n.Port || o.TimeoutMs != n.TimeoutMs)
                 changes.Add($"{p} Kết nối: {o.Type} {o.IpAddress}:{o.Port} ({o.TimeoutMs} ms) → {n.Type} {n.IpAddress}:{n.Port} ({n.TimeoutMs} ms)");
@@ -435,6 +455,7 @@ public sealed class SettingsViewModel : ObservableObject
                     changes.Add($"{p} Dải {RangeMath.KindName(kind)}: {a.Start} ×{a.Length} ({a.IntervalMs} ms) → {b.Start} ×{b.Length} ({b.IntervalMs} ms)");
             }
             if (o.HeartbeatOffset != n.HeartbeatOffset) changes.Add($"{p} Heartbeat: +{o.HeartbeatOffset} → +{n.HeartbeatOffset}");
+            if (o.PlcHeartbeatOffset != n.PlcHeartbeatOffset) changes.Add($"{p} Heartbeat PLC: +{o.PlcHeartbeatOffset} → +{n.PlcHeartbeatOffset}");
 
             var oldAlarms = o.Alarms.ToDictionary(x => x.No);
             var newAlarms = n.Alarms.ToDictionary(x => x.No);

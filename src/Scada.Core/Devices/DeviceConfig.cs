@@ -47,6 +47,9 @@ public sealed class DeviceConfig
 
     public string Id { get; set; } = "PLC1";
     public string Name { get; set; } = "PLC 1";
+
+    /// <summary>Công đoạn của trạm, ví dụ "Cắt Laser". Thẻ trạm hiện "Tên – Công đoạn".</summary>
+    public string Process { get; set; } = "";
     public bool Enabled { get; set; } = true;
 
     /// <summary>Simulator (mô phỏng) hoặc MitsubishiMC (MC Protocol 3E binary, TCP).</summary>
@@ -60,6 +63,16 @@ public sealed class DeviceConfig
     public int HeartbeatOffset { get; set; }
     public int HeartbeatIntervalMs { get; set; } = 1000;
 
+    /// <summary>
+    /// Vị trí word heartbeat PLC trong dải Đọc Word (PLC tự tăng mỗi giây, ví dụ SM412 → INCP).
+    /// Giá trị không đổi quá PlcHeartbeatTimeoutMs = mất kết nối (kể cả khi PLC STOP mà mạng vẫn thông). -1 = không dùng.
+    /// </summary>
+    public int PlcHeartbeatOffset { get; set; } = -1;
+    public int PlcHeartbeatTimeoutMs { get; set; } = 3000;
+
+    /// <summary>Tag hiển thị trên thẻ trạm ở trang Tổng quan.</summary>
+    public StationCardTags Card { get; set; } = new();
+
     public DataRange ReadBit { get; set; } = new() { Start = "B0", Length = 256, IntervalMs = 200 };
     public DataRange WriteBit { get; set; } = new() { Start = "B100", Length = 256, IntervalMs = 500 };
     public DataRange ReadWord { get; set; } = new() { Start = "W0", Length = 256, IntervalMs = 500 };
@@ -68,6 +81,8 @@ public sealed class DeviceConfig
 
     public List<TagDefinition> Tags { get; set; } = [];
     public List<AlarmDefinition> Alarms { get; set; } = [];
+
+    [JsonIgnore] public string DisplayName => string.IsNullOrWhiteSpace(Process) ? Name : $"{Name} – {Process}";
 
     [JsonIgnore] public bool IsSimulator => string.Equals(Type, TypeSimulator, StringComparison.OrdinalIgnoreCase);
 
@@ -91,8 +106,23 @@ public sealed class DeviceConfig
         copy.Alarm = Alarm.Clone();
         copy.Tags = Tags.Select(t => t.Clone()).ToList();
         copy.Alarms = Alarms.Select(a => a.Clone()).ToList();
+        copy.Card = Card.Clone();
         return copy;
     }
+}
+
+/// <summary>Tên tag dùng cho thẻ trạm. Để trống = không hiện mục đó.</summary>
+public sealed class StationCardTags
+{
+    /// <summary>Bit ON = đang AUTO, OFF = không AUTO (MANUAL).</summary>
+    public string AutoTag { get; set; } = "AutoMode";
+    public string InTag { get; set; } = "CountIn";
+    public string OutTag { get; set; } = "CountOut";
+    public string CycleTag { get; set; } = "CycleTime";
+    public string AvailabilityTag { get; set; } = "Availability";
+    public string ModelTag { get; set; } = "Model";
+
+    public StationCardTags Clone() => (StationCardTags)MemberwiseClone();
 }
 
 /// <summary>Tính địa chỉ PLC thực tế của tag/alarm từ dải.</summary>

@@ -16,6 +16,7 @@ public sealed class MainViewModel : ObservableObject
 {
     private readonly DispatcherTimer _timer;
     private object _currentPage;
+    private string _pageKey = "Overview";
     private DeviceItemViewModel? _selectedDevice;
     private DateTime _now = DateTime.Now;
     private int _activeAlarmCount;
@@ -26,6 +27,7 @@ public sealed class MainViewModel : ObservableObject
     public MainViewModel(AppHost host)
     {
         Host = host;
+        Overview = new OverviewViewModel(this);
         Dashboard = new DashboardViewModel(this);
         Monitor = new MonitorViewModel(this);
         Alarms = new AlarmsViewModel(this);
@@ -33,7 +35,7 @@ public sealed class MainViewModel : ObservableObject
         Settings = new SettingsViewModel(this);
         Accounts = new AccountsViewModel(this);
         LogPage = new LogViewModel(host);
-        _currentPage = Dashboard;
+        _currentPage = Overview;
 
         NavigateCommand = new RelayCommand<string>(Navigate);
         AckAllCommand = new RelayCommand(AckAll);
@@ -55,6 +57,7 @@ public sealed class MainViewModel : ObservableObject
     public AppHost Host { get; }
     public UserService Users => Host.Users;
 
+    public OverviewViewModel Overview { get; }
     public DashboardViewModel Dashboard { get; }
     public MonitorViewModel Monitor { get; }
     public AlarmsViewModel Alarms { get; }
@@ -87,6 +90,13 @@ public sealed class MainViewModel : ObservableObject
     public string VersionText => "v" + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "?");
 
     public object CurrentPage { get => _currentPage; private set => SetProperty(ref _currentPage, value); }
+
+    /// <summary>Trang đang mở (menu trái bind 2 chiều vào đây).</summary>
+    public string PageKey
+    {
+        get => _pageKey;
+        set { if (_pageKey != value) Navigate(value); }
+    }
     public DateTime Now { get => _now; private set => SetProperty(ref _now, value); }
 
     public int ActiveAlarmCount
@@ -163,6 +173,13 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>Bấm thẻ trạm ở Tổng quan: mở trang Chi tiết của trạm đó.</summary>
+    public void OpenStation(DeviceItemViewModel device)
+    {
+        SelectedDevice = device;
+        Navigate("Dashboard");
+    }
+
     /// <summary>Dựng lại danh sách PLC sau khi khởi động hoặc đổi cấu hình.</summary>
     public void BuildDevices()
     {
@@ -170,6 +187,7 @@ public sealed class MainViewModel : ObservableObject
         Devices.Clear();
         foreach (var d in Host.Devices.Devices) Devices.Add(new DeviceItemViewModel(d));
         SelectedDevice = Devices.FirstOrDefault(d => d.Id == selectedId) ?? Devices.FirstOrDefault();
+        Overview.Build(Devices);
         Dashboard.OnDeviceChanged();
         Monitor.OnDeviceChanged();
         _alarmsDirty = true;
@@ -177,16 +195,20 @@ public sealed class MainViewModel : ObservableObject
 
     private void Navigate(string? key)
     {
+        key ??= "Overview";
         CurrentPage = key switch
         {
+            "Dashboard" => Dashboard,
             "Monitor" => Monitor,
             "Alarms" => Alarms,
             "Data" => Data,
             "Settings" => Settings,
             "Accounts" => Accounts,
             "Log" => LogPage,
-            _ => Dashboard,
+            _ => Overview,
         };
+        _pageKey = CurrentPage == Overview ? "Overview" : key;
+        OnPropertyChanged(nameof(PageKey));
         if (CurrentPage is AlarmsViewModel) Alarms.Refresh();
         if (CurrentPage is SettingsViewModel) Settings.OnOpened();
         if (CurrentPage is AccountsViewModel) Accounts.OnOpened();
@@ -236,7 +258,7 @@ public sealed class MainViewModel : ObservableObject
         Settings.OnSessionChanged();
         Accounts.OnSessionChanged();
         Data.OnSessionChanged();
-        if (CurrentPage is AccountsViewModel && !CanViewAccounts) Navigate("Dashboard");
+        if (CurrentPage is AccountsViewModel && !CanViewAccounts) Navigate("Overview");
     }
 
     private void Refresh()
@@ -269,6 +291,7 @@ public sealed class MainViewModel : ObservableObject
             Alarms.Refresh();
         }
 
+        Overview.Refresh();
         Dashboard.Refresh();
         if (CurrentPage is LogViewModel) LogPage.Refresh();
     }
