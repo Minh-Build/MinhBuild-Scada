@@ -59,10 +59,15 @@ public sealed class SqliteHistoryStore : IHistoryStore
             """).ConfigureAwait(false);
 
         // Nâng cấp cơ sở dữ liệu cũ (v0.1): thêm cột mới nếu chưa có
-        foreach (var (column, type) in new[] { ("source", "TEXT NOT NULL DEFAULT ''"), ("ack_user", "TEXT NOT NULL DEFAULT ''") })
+        foreach (var (table, column, type) in new[]
         {
-            if (!await ColumnExistsAsync("alarms", column).ConfigureAwait(false))
-                await ExecuteAsync($"ALTER TABLE alarms ADD COLUMN {column} {type};").ConfigureAwait(false);
+            ("alarms", "source", "TEXT NOT NULL DEFAULT ''"),
+            ("alarms", "ack_user", "TEXT NOT NULL DEFAULT ''"),
+            ("audit", "name", "TEXT NOT NULL DEFAULT ''"), // v0.9.6: tên hiển thị lúc thao tác
+        })
+        {
+            if (!await ColumnExistsAsync(table, column).ConfigureAwait(false))
+                await ExecuteAsync($"ALTER TABLE {table} ADD COLUMN {column} {type};").ConfigureAwait(false);
         }
     }
 
@@ -76,13 +81,14 @@ public sealed class SqliteHistoryStore : IHistoryStore
     }
 
     public Task SaveAuditAsync(AuditEntry entry) => ExecuteAsync(
-        "INSERT INTO audit (time, user, level, action, detail) VALUES ($t, $u, $l, $a, $d);", cmd =>
+        "INSERT INTO audit (time, user, level, action, detail, name) VALUES ($t, $u, $l, $a, $d, $n);", cmd =>
     {
         cmd.Parameters.AddWithValue("$t", Format(entry.Time));
         cmd.Parameters.AddWithValue("$u", entry.User);
         cmd.Parameters.AddWithValue("$l", entry.Level);
         cmd.Parameters.AddWithValue("$a", entry.Action);
         cmd.Parameters.AddWithValue("$d", entry.Detail);
+        cmd.Parameters.AddWithValue("$n", entry.Name);
     });
 
     public async Task<IReadOnlyList<AuditEntry>> GetAuditAsync(DateTime from, DateTime to)
@@ -90,12 +96,12 @@ public sealed class SqliteHistoryStore : IHistoryStore
         var result = new List<AuditEntry>();
         await using var conn = await OpenAsync().ConfigureAwait(false);
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT time, user, level, action, detail FROM audit WHERE time >= $from AND time < $to ORDER BY time DESC LIMIT 100000;";
+        cmd.CommandText = "SELECT time, user, level, action, detail, name FROM audit WHERE time >= $from AND time < $to ORDER BY time DESC LIMIT 100000;";
         cmd.Parameters.AddWithValue("$from", Format(from));
         cmd.Parameters.AddWithValue("$to", Format(to));
         await using var reader = await cmd.ExecuteReaderAsync().ConfigureAwait(false);
         while (await reader.ReadAsync().ConfigureAwait(false))
-            result.Add(new AuditEntry(Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4)));
+            result.Add(new AuditEntry(Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetString(5)));
         return result;
     }
 

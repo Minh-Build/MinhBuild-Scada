@@ -90,6 +90,19 @@ public sealed class UserService
     public UserLevel CurrentLevel => CurrentUser?.Level ?? DefaultLevel;
     public string CurrentName => CurrentUser is null ? $"(chưa đăng nhập)" : CurrentUser.DisplayName.Length > 0 ? CurrentUser.DisplayName : CurrentUser.Username;
     public string CurrentUsername => CurrentUser?.Username ?? "-";
+
+    /// <summary>"Tên hiển thị (tên đăng nhập)" — dùng cho nhật ký và người xác nhận alarm.</summary>
+    public string CurrentLabel => CurrentUser is null ? "(chưa đăng nhập)" : Label(CurrentUser.Username, CurrentUser.DisplayName);
+
+    /// <summary>Ghép tên: "Nguyễn Văn Minh (minh.nv)"; thiếu một trong hai thì hiện phần còn lại.</summary>
+    public static string Label(string username, string displayName)
+    {
+        username = username?.Trim() ?? "";
+        displayName = displayName?.Trim() ?? "";
+        if (username.Length == 0) return displayName;
+        if (displayName.Length == 0 || string.Equals(displayName, username, StringComparison.OrdinalIgnoreCase)) return username;
+        return $"{displayName} ({username})";
+    }
     public bool IsLoggedIn => CurrentUser is not null;
 
     public bool Can(UserLevel required) => CurrentLevel >= required;

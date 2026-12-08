@@ -1,5 +1,14 @@
 # Nhật ký thay đổi
 
+## 0.9.6 - 2026-12-08
+**Cột "Người dùng" (theo bản duyệt).**
+- Nhật ký thao tác lưu cả tên đăng nhập và tên hiển thị lúc thao tác (cột mới audit.name). Màn hình hiện "Nguyễn Văn Minh (minh.nv)";
+  chỉ có tên đăng nhập thì hiện tên đăng nhập. Chưa đăng nhập: "(chưa đăng nhập)". SCADA tự làm (Khởi động): "Hệ thống".
+  Đăng nhập sai: "tên đã gõ (sai mật khẩu)" / "(tài khoản khóa)".
+- Xuất Excel nhật ký: tách cột "Tên đăng nhập" và "Người thao tác".
+- Người xác nhận alarm ghi cùng cách "Tên hiển thị (tên đăng nhập)".
+- Dữ liệu lưu trước bản này giữ nguyên, hiển thị như cũ.
+
 ## 0.9.5 - 2026-12-08
 **Quy ước màu sắc toàn chương trình (theo bản duyệt).**
 - Nút vận hành Chi tiết trạm: START xanh lá · STOP đỏ · Reset lỗi viền vàng · nút bật/tắt ON xanh lá "●" / OFF xám "○" · nút phụ xám.

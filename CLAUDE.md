@@ -131,6 +131,11 @@ tools/             build.bat, run.bat, publish.bat, git_commit.bat
 - Hiển thị Cấp 1..4, số nhỏ = quyền cao: Admin=1, Engineer=2, Operator=3, Viewer=4 (enum giữ nguyên).
 - Không viết "Kỹ thuật / Quản trị / Vận hành" trên giao diện: dùng Permissions.LevelName(level) (có tên tự đặt ở Cài đặt → Chung).
 
+## Cột "Người dùng" (từ v0.9.6, bản duyệt)
+- Nhật ký: AuditEntry.User = tên đăng nhập, Name = tên hiển thị lúc thao tác; màn hình dùng AuditEntry.Who ("Tên (login)").
+  Ghi bằng AuditService.LogAsync (người đang dùng), LogSystemAsync ("Hệ thống"), LogFailedLoginAsync. Excel tách 2 cột.
+- Người xác nhận alarm: UserService.CurrentLabel (cùng cách ghi).
+
 ## Đa ngôn ngữ (từ v0.4)
 - Chuỗi trong `Scada.UI/Resources/Lang/{vi,en,ko}.xaml`. XAML: `{DynamicResource Khóa}`, code: `Loc.T("Khóa")`.
 - Thêm chuỗi mới: thêm đủ 3 file. Chuỗi không bắt đầu bằng dấu `{`.

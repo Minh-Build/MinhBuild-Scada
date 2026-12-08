@@ -76,15 +76,16 @@ public static class ExcelService
     {
         using var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add("NhatKy");
-        WriteHeader(ws, ["Thời gian", "Người dùng", "Cấp", "Thao tác", "Chi tiết"]);
+        WriteHeader(ws, ["Thời gian", "Tên đăng nhập", "Người thao tác", "Cấp", "Thao tác", "Chi tiết"]);
         int row = 2;
         foreach (var e in entries)
         {
             ws.Cell(row, 1).Value = e.Time;
             ws.Cell(row, 2).Value = e.User;
-            ws.Cell(row, 3).Value = e.Level;
-            ws.Cell(row, 4).Value = e.Action;
-            ws.Cell(row, 5).Value = e.Detail;
+            ws.Cell(row, 3).Value = e.Name;
+            ws.Cell(row, 4).Value = e.Level;
+            ws.Cell(row, 5).Value = e.Action;
+            ws.Cell(row, 6).Value = e.Detail;
             row++;
         }
         ws.Column(1).Style.DateFormat.Format = DateTimeFormat;

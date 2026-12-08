@@ -266,13 +266,13 @@ public sealed class MainViewModel : ObservableObject
     private void AckAll()
     {
         if (!Demand(Permissions.AckAlarm, "xác nhận alarm")) return;
-        Host.AlarmService.AcknowledgeAll(Users.CurrentName);
+        Host.AlarmService.AcknowledgeAll(Users.CurrentLabel);
         _ = Host.Audit.LogAsync("Xác nhận alarm", "Tất cả");
     }
 
     private void Login()
     {
-        var dlg = new LoginWindow(Users, (user, reason) => _ = Host.Audit.LogAsync("Đăng nhập sai", $"{user}: {reason}"))
+        var dlg = new LoginWindow(Users, (user, reason) => _ = Host.Audit.LogFailedLoginAsync(user, reason))
         { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() != true) return;
         _ = Host.Audit.LogAsync("Đăng nhập", Users.CurrentUsername);

@@ -128,7 +128,7 @@ public sealed class AlarmsViewModel : ObservableObject
     private void Ack()
     {
         if (Selected is not { } s || !_main.Demand(Permissions.AckAlarm, "xác nhận alarm")) return;
-        _main.Host.AlarmService.Acknowledge(s.Id, _main.Users.CurrentName);
+        _main.Host.AlarmService.Acknowledge(s.Id, _main.Users.CurrentLabel);
         _ = _main.Host.Audit.LogAsync("Xác nhận alarm", $"[{s.Source}] {s.Text}");
     }
 

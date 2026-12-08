@@ -29,7 +29,7 @@
                     <DataGrid ItemsSource="{Binding Audit}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Thời gian" Binding="{Binding Time, StringFormat='yyyy-MM-dd HH:mm:ss'}" Width="170"/>
-                            <DataGridTextColumn Header="Người dùng" Binding="{Binding User}" Width="150"/>
+                            <DataGridTextColumn Header="Người dùng" Binding="{Binding Who}" Width="230"/>
                             <DataGridTextColumn Header="Cấp" Binding="{Binding Level}" Width="100"/>
                             <DataGridTextColumn Header="Thao tác" Binding="{Binding Action}" Width="150"/>
                             <DataGridTextColumn Header="Chi tiết" Binding="{Binding Detail}" Width="*"/>

@@ -120,7 +120,7 @@ public sealed class AppHost
     {
         Devices.Start();
         // Không lưu lịch sử giá trị tag (v0.9: không cần báo cáo tag / truy vết) → history.db chỉ chứa alarm + nhật ký.
-        _ = Audit.LogAsync("Khởi động", $"{DeviceConfigs.Count} trạm ({DeviceConfigs.Count(d => d.Enabled)} đang dùng)");
+        _ = Audit.LogSystemAsync("Khởi động", $"{DeviceConfigs.Count} trạm ({DeviceConfigs.Count(d => d.Enabled)} đang dùng)");
 
         // PC-04: còn cờ "đang chạy" từ lần trước = lần trước không thoát đúng cách.
         try
@@ -229,11 +229,25 @@ public sealed class AuditService(IHistoryStore store, UserService users)
     /// <summary>Tiền tố dòng log của nhật ký thao tác (trang Log bỏ qua các dòng này).</summary>
     public const string LogPrefix = "[Nhật ký]";
 
-    public async Task LogAsync(string action, string detail)
+    /// <summary>Thao tác của người đang dùng (hoặc "(chưa đăng nhập)").</summary>
+    public Task LogAsync(string action, string detail)
     {
-        var entry = new AuditEntry(DateTime.Now, users.CurrentUsername == "-" ? "(không đăng nhập)" : users.CurrentUsername,
-            Permissions.LevelName(users.CurrentLevel), action, detail);
-        Log.Information("[Nhật ký] {User} ({Level}) {Action}: {Detail}", entry.User, entry.Level, action, detail);
+        var u = users.CurrentUser;
+        var name = u is null ? AuditEntry.NotLoggedIn : u.DisplayName.Trim();
+        return SaveAsync(new AuditEntry(DateTime.Now, u?.Username ?? "", Permissions.LevelName(users.CurrentLevel), action, detail, name));
+    }
+
+    /// <summary>Việc SCADA tự làm (khởi động, ...): người dùng = "Hệ thống".</summary>
+    public Task LogSystemAsync(string action, string detail) =>
+        SaveAsync(new AuditEntry(DateTime.Now, "", "—", action, detail, AuditEntry.SystemName));
+
+    /// <summary>Đăng nhập sai: ghi tên đăng nhập đã gõ.</summary>
+    public Task LogFailedLoginAsync(string typedUser, string reason) =>
+        SaveAsync(new AuditEntry(DateTime.Now, typedUser.Trim(), "—", AuditEntry.FailedLogin, reason));
+
+    private async Task SaveAsync(AuditEntry entry)
+    {
+        Log.Information("[Nhật ký] {User} ({Level}) {Action}: {Detail}", entry.Who, entry.Level, entry.Action, entry.Detail);
         try { await store.SaveAuditAsync(entry).ConfigureAwait(false); }
         catch (Exception ex) { Log.Error(ex, "Lỗi ghi nhật ký thao tác"); }
     }

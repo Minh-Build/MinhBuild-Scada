@@ -78,11 +78,29 @@ public sealed class DataTests : IDisposable
         var audit = await store.GetAuditAsync(DateTime.Today, DateTime.Today.AddDays(1));
         Assert.Single(audit);
         Assert.Equal("Đổi cài đặt", audit[0].Action);
+        Assert.Equal("admin", audit[0].Who);
+
+        await store.SaveAuditAsync(new AuditEntry(DateTime.Now.AddSeconds(1), "minh.nv", "Cấp 2", "Lưu cài đặt", "", "Nguyễn Văn Minh"));
+        audit = await store.GetAuditAsync(DateTime.Today, DateTime.Today.AddDays(1));
+        Assert.Equal("Nguyễn Văn Minh (minh.nv)", audit[0].Who);
+        Assert.Equal("Nguyễn Văn Minh", audit[0].Name);
 
         ExcelService.ExportTagLog(Path.Combine(_dir, "log.xlsx"), log);
         ExcelService.ExportAlarms(Path.Combine(_dir, "alarms.xlsx"), alarms);
         ExcelService.ExportAudit(Path.Combine(_dir, "audit.xlsx"), audit);
     }
+
+    [Theory]
+    [InlineData("minh.nv", "Nguyễn Văn Minh", "Lưu", "", "Nguyễn Văn Minh (minh.nv)")]
+    [InlineData("admin", "", "Lưu", "", "admin")]
+    [InlineData("admin", "Admin", "Lưu", "", "admin")]
+    [InlineData("", "Hệ thống", "Khởi động", "", "Hệ thống")]
+    [InlineData("", "(chưa đăng nhập)", "Nhấn nút", "", "(chưa đăng nhập)")]
+    [InlineData("minh.nv", "", AuditEntry.FailedLogin, "Sai tên đăng nhập hoặc mật khẩu", "minh.nv (sai mật khẩu)")]
+    [InlineData("lan", "", AuditEntry.FailedLogin, "Tài khoản đã bị khóa", "lan (tài khoản khóa)")]
+    [InlineData("(không đăng nhập)", "", "Nhấn nút", "", "(không đăng nhập)")]
+    public void Audit_WhoColumn(string user, string name, string action, string detail, string expected) =>
+        Assert.Equal(expected, new AuditEntry(DateTime.Now, user, "", action, detail, name).Who);
 
     [Fact]
     public async Task Sqlite_UpgradesOldDatabase()
