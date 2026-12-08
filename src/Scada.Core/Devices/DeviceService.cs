@@ -153,6 +153,27 @@ public sealed class DeviceService : IAsyncDisposable
         : _plc.IsConnected ? "PLC không gửi heartbeat (PLC STOP hoặc chương trình dừng)"
         : LastError ?? "Đang kết nối...";
     public string? LastError => _lastError;
+
+    /// <summary>Lần ghi xuống PLC thất bại gần nhất (alarm SYS-05). Ghi thành công sau đó thì xóa.</summary>
+    public DateTime? LastWriteFailTime { get; private set; }
+    public string? LastWriteError { get; private set; }
+
+    private async Task GuardWriteAsync(Func<Task> write)
+    {
+        try
+        {
+            await write().ConfigureAwait(false);
+            LastWriteFailTime = null;
+            LastWriteError = null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LastWriteFailTime = DateTime.Now;
+            LastWriteError = ex.Message;
+            Updated?.Invoke(this, EventArgs.Empty);
+            throw;
+        }
+    }
     public bool HasConnectedOnce { get; private set; }
 
     /// <summary>Cảnh báo khi vẫn kết nối nhưng PLC báo lỗi (dải đọc lỗi, heartbeat bị từ chối...). Null = bình thường.</summary>
@@ -204,9 +225,9 @@ public sealed class DeviceService : IAsyncDisposable
         var range = _ranges[def.Range];
         var address = range.Start.Offset(def.Offset);
         if (def.IsBitRange)
-            await _plc.WriteBitsAsync(address, [value != 0], ct).ConfigureAwait(false);
+            await GuardWriteAsync(() => _plc.WriteBitsAsync(address, [value != 0], ct)).ConfigureAwait(false);
         else
-            await _plc.WriteWordsAsync(address, TagCodec.Encode(def, value), ct).ConfigureAwait(false);
+            await GuardWriteAsync(() => _plc.WriteWordsAsync(address, TagCodec.Encode(def, value), ct)).ConfigureAwait(false);
 
         range.NextDueTicks = 0; // đọc lại ngay để hiển thị giá trị PLC đã nhận
         _log.LogInformation("[{Plc}] Ghi {Tag} ({Address}) = {Value}", Name, def.Name, address, value);
@@ -228,9 +249,9 @@ public sealed class DeviceService : IAsyncDisposable
 
         var address = range.Start.Offset(offset);
         if (kind == RangeKind.WriteBit)
-            await _plc.WriteBitsAsync(address, [value != 0], ct).ConfigureAwait(false);
+            await GuardWriteAsync(() => _plc.WriteBitsAsync(address, [value != 0], ct)).ConfigureAwait(false);
         else
-            await _plc.WriteWordsAsync(address, [unchecked((short)value)], ct).ConfigureAwait(false);
+            await GuardWriteAsync(() => _plc.WriteWordsAsync(address, [unchecked((short)value)], ct)).ConfigureAwait(false);
         range.NextDueTicks = 0;
         _log.LogInformation("[{Plc}] Ghi trực tiếp {Address} = {Value}", Name, address, value);
     }

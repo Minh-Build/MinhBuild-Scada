@@ -115,8 +115,9 @@ public sealed class StationCardViewModel : ObservableObject
         }
 
         // Alarm của trạm này (bỏ alarm mất kết nối: đã thể hiện bằng trạng thái Lost)
-        string connKey = $"{service.Id}/CONN";
-        var mine = alarms.Where(a => a.IsActive && a.Source == service.Name && !a.TagName.Equals(connKey, StringComparison.OrdinalIgnoreCase)).ToList();
+        string connKey = $"{service.Id}/CONN", stopKey = $"{service.Id}/{SystemAlarms.PlcStopped}";
+        var mine = alarms.Where(a => a.IsActive && a.Source == service.Name
+            && !a.TagName.Equals(connKey, StringComparison.OrdinalIgnoreCase) && !a.TagName.Equals(stopKey, StringComparison.OrdinalIgnoreCase)).ToList();
         var heavy = mine.Where(a => a.Severity == AlarmSeverity.Error).OrderByDescending(a => a.TimeOn).FirstOrDefault();
         var light = mine.Where(a => a.Severity != AlarmSeverity.Error).OrderByDescending(a => a.TimeOn).ToList();
         LightCount = alive ? light.Count : 0; // mất kết nối: không biết alarm hiện tại

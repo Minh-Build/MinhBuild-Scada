@@ -14,13 +14,20 @@ public static class AlarmListExcel
     private const int HeaderRow = 3;
     private static readonly string[] Columns = ["Mã", "Bit", "Nội dung", "Mức độ", "Nguyên nhân", "Cách xử lý"];
 
-    public static void Export(string path, DeviceConfig device)
+    /// <summary>Trạm PLC với hướng dẫn hệ thống mặc định.</summary>
+    public static void Export(string path, DeviceConfig device) =>
+        Export(path, device.Id, device.DisplayName, device.Alarms,
+            SystemAlarms.For(SystemAlarmScope.Station).Select(SystemAlarms.DefaultGuide).ToList());
+
+    /// <summary>Alarm hệ thống xuất ở đầu file, cột Bit = SYS.</summary>
+    public static void Export(string path, string scopeId, string displayName,
+        IReadOnlyList<AlarmDefinition> userAlarms, IReadOnlyList<AlarmDefinition> systemGuides)
     {
         using var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add(SheetName);
         ws.Cell(1, 1).Value = "Trạm";
-        ws.Cell(1, 2).Value = device.Id;
-        ws.Cell(1, 3).Value = device.DisplayName;
+        ws.Cell(1, 2).Value = scopeId;
+        ws.Cell(1, 3).Value = displayName;
         ws.Range(1, 1, 1, 3).Style.Font.Bold = true;
 
         for (int c = 0; c < Columns.Length; c++) ws.Cell(HeaderRow, c + 1).Value = Columns[c];
@@ -31,7 +38,19 @@ public static class AlarmListExcel
         ws.SheetView.FreezeRows(HeaderRow);
 
         int row = HeaderRow + 1;
-        foreach (var a in device.Alarms.OrderBy(a => a.No))
+        foreach (var a in systemGuides)
+        {
+            ws.Cell(row, 1).Value = a.Code;
+            ws.Cell(row, 2).Value = AlarmImportPlanner.SystemBit;
+            ws.Cell(row, 3).Value = a.Text;
+            ws.Cell(row, 4).Value = AlarmDefinition.SeverityName(a.Severity);
+            ws.Cell(row, 5).Value = string.Join("\n", a.Causes);
+            ws.Cell(row, 6).Value = string.Join("\n", a.Steps);
+            ws.Range(row, 1, row, 4).Style.Fill.BackgroundColor = XLColor.FromHtml("#EDEDED");
+            ws.Range(row, 1, row, 4).Style.Font.FontColor = XLColor.FromHtml("#555555");
+            row++;
+        }
+        foreach (var a in userAlarms.OrderBy(a => a.No))
         {
             ws.Cell(row, 1).Value = a.Code;
             ws.Cell(row, 2).Value = a.No;

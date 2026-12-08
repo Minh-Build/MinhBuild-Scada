@@ -113,7 +113,8 @@ public sealed class AlarmListTests : IDisposable
 
         var file = AlarmListExcel.Read(path);
         Assert.Empty(file.Errors);
-        Assert.Equal(3, file.Rows.Count);
+        Assert.Equal(3 + 6, file.Rows.Count);   // 6 dòng alarm hệ thống SYS ở đầu
+        Assert.Equal("SYS", file.Rows[0].Bit);
         var plan = AlarmImportPlanner.Plan(device, file, "minh", Now);
         Assert.False(plan.HasErrors);
         Assert.False(plan.HasChanges);
@@ -142,7 +143,7 @@ public sealed class AlarmListTests : IDisposable
             new() { TagName = "T1/A1", Source = "Test", Text = "Áp suất thấp", Severity = AlarmSeverity.Warning, TimeOn = on },
         ];
         Assert.Equal("ES-001", codes.CodeOf(rows[0]));
-        Assert.Equal("", codes.CodeOf(rows[1]));
+        Assert.Equal("SYS-01", codes.CodeOf(rows[1]));   // mất kết nối = alarm hệ thống SYS-01
 
         var path = Path.Combine(_dir, "history.xlsx");
         ExcelService.ExportAlarms(path, rows, codes.CodeOf);
@@ -153,6 +154,66 @@ public sealed class AlarmListTests : IDisposable
         Assert.Equal("Heavy", ws.Cell(2, 4).GetString());
         Assert.Equal("Light", ws.Cell(4, 4).GetString());
         Assert.Equal(82, ws.Cell(2, 3).GetDouble());
+    }
+
+    [Fact]
+    public void SystemAlarms_Catalog_FixedCodes()
+    {
+        Assert.Equal(6, SystemAlarms.For(SystemAlarmScope.Station).Count());
+        Assert.Equal(8, SystemAlarms.For(SystemAlarmScope.Pc).Count());
+        Assert.All(SystemAlarms.All, a => Assert.True(a.Steps.Length > 0));
+        Assert.Equal("SYS-01", SystemAlarms.CodeFromKey("PLC1/CONN"));
+        Assert.Equal("SYS-03", SystemAlarms.CodeFromKey("PLC1/COMWARN"));
+        Assert.Equal("PC-03", SystemAlarms.CodeFromKey("PC/PC-03"));
+        Assert.Null(SystemAlarms.CodeFromKey("PLC1/A5"));
+        var codes = new AlarmCodeMap([Device()]);
+        Assert.Equal("SYS-02", codes.CodeOf(new AlarmRecord { TagName = "T1/SYS-02" }));
+    }
+
+    [Fact]
+    public void Plan_SystemRows_GuideOnly_NotDeleted()
+    {
+        var sys = SystemAlarms.For(SystemAlarmScope.Station).Select(SystemAlarms.DefaultGuide).ToList();
+        var file = new AlarmFile("T1",
+        [
+            Row(4, "SYS-01", "SYS", "đổi chữ cũng bỏ qua", "Light", "Rút dây", "Cắm lại dây"),   // chỉ đổi hướng dẫn
+            Row(5, "ES-001", "0", "Dừng khẩn", steps: "Nhả nút\nNhấn RESET"),
+            Row(6, "AIR-01", "1", "Áp suất thấp", "Light"),
+            Row(7, "DR-01", "2", "Cửa mở"),
+            Row(8, "SYS-09", "SYS", "Không có"),          // mã hệ thống không tồn tại
+            Row(9, "PC-01", "3", "Mã dành riêng"),        // người dùng đặt mã PC-
+        ], []);
+        var d = Device();
+        var plan = AlarmImportPlanner.Plan(d.Id, d.Alarm.Length, d.Alarms, sys, file, "minh", Now);
+        Assert.Equal(2, plan.Count(AlarmChangeKind.Error));
+        Assert.Equal(0, plan.Count(AlarmChangeKind.Delete));   // thiếu SYS-02..06 không tính là Xóa
+        var upd = Assert.Single(plan.SystemUpdates);
+        Assert.Equal("SYS-01", upd.Code);
+        Assert.Equal("Mất kết nối PLC", upd.Text);              // nội dung giữ cố định
+        Assert.Equal(["Cắm lại dây"], upd.Steps);
+        Assert.False(plan.HasUserChanges);
+
+        var pc = AlarmImportPlanner.Plan("PC", 0, [], SystemAlarms.For(SystemAlarmScope.Pc).Select(SystemAlarms.DefaultGuide).ToList(),
+            new AlarmFile("PC", [Row(4, "X-1", "0", "Không được")], []), "minh", Now);
+        Assert.Equal(1, pc.Count(AlarmChangeKind.Error));
+    }
+
+    [Fact]
+    public void SystemGuideStore_DefaultsAndSave()
+    {
+        var path = Path.Combine(_dir, "system_guides.json");
+        var store = new SystemGuideStore(path);
+        Assert.Equal(6, store.Get("T1").Count);
+        Assert.Equal(8, store.Get("PC").Count);
+        var g = store.Get("T1")[0];
+        g.Steps = ["Bước A"];
+        g.GuideEditedVia = "SCADA";
+        store.Set("T1", [g]);
+
+        var again = new SystemGuideStore(path);
+        Assert.Equal(["Bước A"], again.Get("T1")[0].Steps);
+        Assert.Equal(SystemAlarms.Find("SYS-02")!.Steps, again.Get("T1")[1].Steps);   // mã khác vẫn mặc định
+        Assert.Equal(SystemAlarms.Find("SYS-01")!.Steps, again.Get("T2")[0].Steps);   // trạm khác vẫn mặc định
     }
 
     private static DeviceConfig Apply(DeviceConfig d, AlarmImportPlan plan)

@@ -114,6 +114,12 @@ tools/             build.bat, run.bat, publish.bat, git_commit.bat
 - Hướng dẫn xử lý (chữ) sửa trực tiếp được — quyền Permissions.EditAlarms; lưu bằng AppHost.SaveDevicesAsync (không restart truyền thông).
 - Lần thay đổi sau cùng được giữ; nhập Excel tính từ lúc nhấn nhập. Không có xử lý xung đột riêng.
 
+## Alarm hệ thống (từ v0.8)
+- Danh mục cố định Scada.Core/Alarms/SystemAlarms.cs: SYS-01..06 (mỗi trạm), PC-01..08 (máy tính, scope "PC"). Không có UPS, Vision.
+- Khóa: SYS-01 = "{id}/CONN", SYS-03 = "{id}/COMWARN" (giữ cho lịch sử cũ), còn lại "{id}/SYS-0n", "PC/PC-0n".
+- SYS do AlarmService.Evaluate; PC do UI/Services/PcMonitor (5 s) + AppHost (PC-04 cờ running.flag, PC-08 sao lưu).
+- Hướng dẫn alarm hệ thống: Scada.Data/SystemGuideStore (config/system_guides.json), không nằm trong plcs.json.
+
 ## Cấp người dùng (từ v0.7.1)
 - Hiển thị Cấp 1..4, số nhỏ = quyền cao: Admin=1, Engineer=2, Operator=3, Viewer=4 (enum giữ nguyên).
 - Không viết "Kỹ thuật / Quản trị / Vận hành" trên giao diện: dùng Permissions.LevelName(level) (có tên tự đặt ở Cài đặt → Chung).

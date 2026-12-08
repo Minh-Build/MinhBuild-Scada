@@ -12,7 +12,7 @@ public sealed record AlarmFile(string StationId, IReadOnlyList<AlarmFileRow> Row
 public enum AlarmChangeKind { Add, Edit, Delete, Error }
 
 /// <summary>Một thay đổi hiện trong hộp "Nhập danh sách Alarm từ Excel".</summary>
-public sealed record AlarmChange(AlarmChangeKind Kind, string Code, string Bit, string Text, string Guide, string Error)
+public sealed record AlarmChange(AlarmChangeKind Kind, string Code, string Bit, string Text, string Guide, string Error, bool IsSystem = false)
 {
     public string KindText => Kind switch
     {
@@ -34,6 +34,12 @@ public sealed class AlarmImportPlan
     /// <summary>Danh sách alarm mới sau khi áp dụng (chỉ dùng khi không có lỗi).</summary>
     public List<AlarmDefinition> Result { get; } = [];
 
+    /// <summary>Hướng dẫn alarm hệ thống thay đổi (chỉ Nguyên nhân / Cách xử lý).</summary>
+    public List<AlarmDefinition> SystemUpdates { get; } = [];
+
+    /// <summary>Có thay đổi alarm người dùng (thêm / sửa / xóa) → phải áp dụng lại cấu hình PLC.</summary>
+    public bool HasUserChanges => Changes.Any(c => c.Kind != AlarmChangeKind.Error && !c.IsSystem);
+
     public int Count(AlarmChangeKind kind) => Changes.Count(c => c.Kind == kind);
     public bool HasErrors => FileErrors.Count > 0 || Changes.Any(c => c.Kind == AlarmChangeKind.Error);
     public bool HasChanges => Changes.Any(c => c.Kind != AlarmChangeKind.Error);
@@ -48,15 +54,29 @@ public static class AlarmImportPlanner
 {
     public static string GuideText(int steps) => steps > 0 ? $"{steps} bước" : "—";
 
-    public static AlarmImportPlan Plan(DeviceConfig device, AlarmFile file, string user, DateTime now)
+    public const string SystemBit = "SYS";
+
+    /// <summary>Trạm PLC, hướng dẫn hệ thống mặc định.</summary>
+    public static AlarmImportPlan Plan(DeviceConfig device, AlarmFile file, string user, DateTime now) =>
+        Plan(device.Id, device.Alarm.Length, device.Alarms,
+            SystemAlarms.For(SystemAlarmScope.Station).Select(SystemAlarms.DefaultGuide).ToList(), file, user, now);
+
+    /// <summary>
+    /// scopeId: mã trạm hoặc "PC". alarmLength = 0: không có alarm người dùng (Máy tính SCADA).
+    /// Dòng hệ thống (Bit = SYS): chỉ lấy Nguyên nhân + Cách xử lý; thiếu dòng không tính là Xóa.
+    /// </summary>
+    public static AlarmImportPlan Plan(string scopeId, int alarmLength, IReadOnlyList<AlarmDefinition> userAlarms,
+        IReadOnlyList<AlarmDefinition> systemGuides, AlarmFile file, string user, DateTime now)
     {
         var plan = new AlarmImportPlan();
         plan.FileErrors.AddRange(file.Errors);
-        if (!string.IsNullOrWhiteSpace(file.StationId) && !string.Equals(file.StationId.Trim(), device.Id, StringComparison.OrdinalIgnoreCase))
-            plan.FileErrors.Add($"File của trạm {file.StationId}, không phải {device.Id}");
+        if (!string.IsNullOrWhiteSpace(file.StationId) && !string.Equals(file.StationId.Trim(), scopeId, StringComparison.OrdinalIgnoreCase))
+            plan.FileErrors.Add($"File của trạm {file.StationId}, không phải {scopeId}");
         if (plan.FileErrors.Count > 0) return plan;
 
-        int length = device.Alarm.Length;
+        int length = alarmLength;
+        var device = new { Alarms = userAlarms };
+        var sysByCode = systemGuides.ToDictionary(g => g.Code, StringComparer.OrdinalIgnoreCase);
         var byCode = device.Alarms.Where(a => !string.IsNullOrWhiteSpace(a.Code))
             .GroupBy(a => a.Code.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         var noCodeByBit = device.Alarms.Where(a => string.IsNullOrWhiteSpace(a.Code))
@@ -70,6 +90,41 @@ public static class AlarmImportPlanner
             var errors = new List<string>();
             var code = row.Code.Trim();
             var text = row.Text.Trim();
+
+            // ----- Dòng alarm hệ thống -----
+            bool sysBit = string.Equals(row.Bit.Trim(), SystemBit, StringComparison.OrdinalIgnoreCase);
+            if (sysBit || SystemAlarms.IsReservedCode(code))
+            {
+                if (!sysBit || !sysByCode.TryGetValue(code, out var oldSys))
+                    errors.Add($"Mã {(code.Length > 0 ? code : "trống")}: mã SYS- / PC- dành cho alarm hệ thống, Bit phải là SYS");
+                else if (codeRow.TryGetValue(code, out var firstSys)) errors.Add($"Mã trùng dòng {firstSys}");
+                if (errors.Count > 0)
+                {
+                    plan.Changes.Add(new AlarmChange(AlarmChangeKind.Error, code, row.Bit.Trim(), text, "",
+                        $"Dòng {row.RowNo}: " + string.Join(" · ", errors), true));
+                    continue;
+                }
+                codeRow[code] = row.RowNo;
+                var sys = sysByCode[code];
+                var g = new AlarmDefinition
+                {
+                    Code = sys.Code, No = -1, Text = sys.Text, Severity = sys.Severity,
+                    Causes = AlarmDefinition.SplitLines(row.Causes), Steps = AlarmDefinition.SplitLines(row.Steps),
+                    GuideEditedBy = user, GuideEditedAt = now, GuideEditedVia = "Excel",
+                };
+                if (!sys.SameGuide(g))
+                {
+                    plan.SystemUpdates.Add(g);
+                    plan.Changes.Add(new AlarmChange(AlarmChangeKind.Edit, sys.Code, SystemBit, sys.Text, GuideText(g.Steps.Count), "", true));
+                }
+                continue;
+            }
+            if (length <= 0)
+            {
+                plan.Changes.Add(new AlarmChange(AlarmChangeKind.Error, code, row.Bit.Trim(), text, "",
+                    $"Dòng {row.RowNo}: Máy tính SCADA chỉ có alarm hệ thống"));
+                continue;
+            }
             if (code.Length == 0) errors.Add("Chưa có mã");
             else if (codeRow.TryGetValue(code, out var firstCode)) errors.Add($"Mã trùng dòng {firstCode}");
             else codeRow[code] = row.RowNo;

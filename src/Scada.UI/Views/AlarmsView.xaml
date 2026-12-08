@@ -191,14 +191,27 @@
                         </Grid.ColumnDefinitions>
 
                         <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" IsReadOnly="True" SelectionMode="Single" RowHeight="34">
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSystem}" Value="True">
+                                            <Setter Property="Background" Value="#20262D"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.RowStyle>
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Mã alarm" Binding="{Binding Code}" Width="110" FontFamily="Consolas" FontWeight="Bold"/>
-                                <DataGridTextColumn Header="Địa chỉ" Binding="{Binding Address}" Width="100" FontFamily="Consolas"/>
+                                <DataGridTextColumn Header="Địa chỉ" Binding="{Binding Address}" Width="150" FontFamily="Consolas"/>
                                 <DataGridTemplateColumn Header="Nội dung" Width="*">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Text}"/>
+                                                <Border Background="#30363D" CornerRadius="8" Padding="7,0" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                        Visibility="{Binding IsSystem, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="Hệ thống" FontSize="11" Foreground="{StaticResource SubTextBrush}"/>
+                                                </Border>
                                                 <TextBlock Text="  ● đang xảy ra" Foreground="#F87171" FontSize="12" VerticalAlignment="Center"
                                                            Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}"/>
                                             </StackPanel>

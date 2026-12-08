@@ -19,6 +19,7 @@ namespace Scada.UI.Services;
 public sealed class AppHost
 {
     private HistoryRecorder? _recorder;
+    private PcMonitor? _pcMonitor;
     private readonly SemaphoreSlim _applyGate = new(1, 1);
 
     private AppHost(ScadaOptions options, List<DeviceConfig> deviceConfigs, InMemoryLogSink logSink, ILoggerFactory loggerFactory,
@@ -33,6 +34,7 @@ public sealed class AppHost
         HistoryStore = store;
         Users = users;
         Audit = new AuditService(store, users);
+        SystemGuides = new SystemGuideStore(SystemGuidesPath);
     }
 
     public static string BaseDir => AppContext.BaseDirectory;
@@ -41,6 +43,13 @@ public sealed class AppHost
     public static string DevicesPath => Path.Combine(ConfigDir, "plcs.json");
     public static string UsersPath => Path.Combine(ConfigDir, "users.json");
     public static string BackupDir => Path.Combine(ConfigDir, "backup");
+    public static string SystemGuidesPath => Path.Combine(ConfigDir, "system_guides.json");
+
+    /// <summary>Có khi SCADA đang chạy; còn sót lúc khởi động = lần trước tắt bất thường (PC-04).</summary>
+    public static string RunningFlagPath => Path.Combine(ConfigDir, "running.flag");
+
+    /// <summary>Hướng dẫn xử lý alarm hệ thống (SYS-xx, PC-xx).</summary>
+    public SystemGuideStore SystemGuides { get; }
 
     public ScadaOptions Options { get; }
 
@@ -119,6 +128,19 @@ public sealed class AppHost
         Devices.Start();
         _recorder?.Start();
         _ = Audit.LogAsync("Khởi động", $"{Devices.Devices.Count} PLC");
+
+        // PC-04: còn cờ "đang chạy" từ lần trước = lần trước không thoát đúng cách.
+        try
+        {
+            if (File.Exists(RunningFlagPath))
+                AlarmService.SetPc(SystemAlarms.UncleanShutdown, true,
+                    $"SCADA tắt bất thường lần trước (lần chạy cuối: {File.GetLastWriteTime(RunningFlagPath):dd'/'MM HH:mm})", pulse: true);
+            File.WriteAllText(RunningFlagPath, DateTime.Now.ToString("O"));
+        }
+        catch (IOException ex) { Log.Warning(ex, "Không ghi được cờ đang chạy"); }
+
+        _pcMonitor = new PcMonitor(this);
+        _pcMonitor.Start();
     }
 
     /// <summary>
@@ -130,9 +152,7 @@ public sealed class AppHost
         await _applyGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            Directory.CreateDirectory(BackupDir);
-            if (File.Exists(DevicesPath))
-                File.Copy(DevicesPath, Path.Combine(BackupDir, $"plcs_{DateTime.Now:yyyyMMdd_HHmmss}.json"), overwrite: true);
+            BackupDevices();
             JsonFile.Save(DevicesPath, newConfigs);
             DeviceConfigs = newConfigs;
         }
@@ -154,9 +174,7 @@ public sealed class AppHost
         await _applyGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            Directory.CreateDirectory(BackupDir);
-            if (File.Exists(DevicesPath))
-                File.Copy(DevicesPath, Path.Combine(BackupDir, $"plcs_{DateTime.Now:yyyyMMdd_HHmmss}.json"), overwrite: true);
+            BackupDevices();
             JsonFile.Save(DevicesPath, newConfigs);
 
             var old = Devices;
@@ -175,8 +193,25 @@ public sealed class AppHost
         }
     }
 
+    /// <summary>Sao lưu plcs.json trước khi ghi đè. Lỗi sao lưu không chặn việc lưu, chỉ báo alarm PC-08.</summary>
+    private void BackupDevices()
+    {
+        try
+        {
+            Directory.CreateDirectory(BackupDir);
+            if (File.Exists(DevicesPath))
+                File.Copy(DevicesPath, Path.Combine(BackupDir, $"plcs_{DateTime.Now:yyyyMMdd_HHmmss}.json"), overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Error(ex, "Lỗi sao lưu cấu hình");
+            AlarmService.SetPc(SystemAlarms.BackupError, true, "Lỗi sao lưu cấu hình: " + ex.Message, pulse: true);
+        }
+    }
+
     public async Task StopAsync()
     {
+        _pcMonitor?.Dispose();
         await Audit.LogAsync("Thoát phần mềm", "").ConfigureAwait(false);
         if (_recorder is not null) await _recorder.DisposeAsync().ConfigureAwait(false);
         await Devices.StopAsync().ConfigureAwait(false);
@@ -184,6 +219,7 @@ public sealed class AppHost
         // Alarm đang xảy ra lúc tắt: ghi thời gian kết thúc = lúc tắt SCADA.
         try { await HistoryStore.CloseOpenAlarmsAsync(DateTime.Now).ConfigureAwait(false); }
         catch (Exception ex) { Log.Error(ex, "Lỗi đóng alarm khi tắt"); }
+        try { File.Delete(RunningFlagPath); } catch (IOException) { /* bỏ qua */ }
         Log.Information("===== Đã tắt phần mềm =====");
     }
 

@@ -120,6 +120,7 @@ public sealed class AlarmsViewModel : ObservableObject
         StationFilters.Clear();
         StationFilters.Add(AllStations);
         foreach (var d in _main.Host.DeviceConfigs) StationFilters.Add(d.Name);
+        StationFilters.Add(SystemAlarms.PcSourceName);
         _stationFilter = StationFilters.Contains(keep) ? keep : AllStations;
         OnPropertyChanged(nameof(StationFilter));
     }

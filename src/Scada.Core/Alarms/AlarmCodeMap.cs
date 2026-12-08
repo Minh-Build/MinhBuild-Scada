@@ -2,7 +2,7 @@ using Scada.Core.Devices;
 
 namespace Scada.Core.Alarms;
 
-/// <summary>Tìm Mã alarm của một bản ghi alarm ("PLC1/A5" → mã của alarm bit 5 trạm PLC1). Alarm hệ thống không có mã.</summary>
+/// <summary>Tìm Mã alarm của một bản ghi: "PLC1/A5" → mã người dùng đặt; "PLC1/CONN" → SYS-01; "PC/PC-03" → PC-03.</summary>
 public sealed class AlarmCodeMap
 {
     private readonly Dictionary<string, string> _codes = new(StringComparer.OrdinalIgnoreCase);
@@ -14,5 +14,6 @@ public sealed class AlarmCodeMap
                 if (!string.IsNullOrWhiteSpace(a.Code)) _codes[$"{d.Id}/A{a.No}"] = a.Code.Trim();
     }
 
-    public string CodeOf(AlarmRecord record) => _codes.GetValueOrDefault(record.TagName) ?? "";
+    public string CodeOf(AlarmRecord record) =>
+        _codes.GetValueOrDefault(record.TagName) ?? SystemAlarms.CodeFromKey(record.TagName) ?? "";
 }

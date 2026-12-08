@@ -28,6 +28,9 @@ public sealed class SqliteHistoryStore : IHistoryStore
 
     public string DatabasePath { get; }
 
+    /// <summary>Lỗi ghi gần nhất (alarm PC-03). Null = lần ghi gần nhất thành công.</summary>
+    public string? WriteError { get; private set; }
+
     public async Task InitializeAsync()
     {
         await ExecuteAsync("""
@@ -135,6 +138,12 @@ public sealed class SqliteHistoryStore : IHistoryStore
                 await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
             }
             await tx.CommitAsync().ConfigureAwait(false);
+            WriteError = null;
+        }
+        catch (Exception ex)
+        {
+            WriteError = ex.Message;
+            throw;
         }
         finally
         {
@@ -208,7 +217,14 @@ public sealed class SqliteHistoryStore : IHistoryStore
             await using var cmd = conn.CreateCommand();
             cmd.CommandText = sql;
             setup?.Invoke(cmd);
-            return await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
+            int n = await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
+            WriteError = null;
+            return n;
+        }
+        catch (Exception ex)
+        {
+            WriteError = ex.Message;
+            throw;
         }
         finally
         {

@@ -1,5 +1,20 @@
 # Nhật ký thay đổi
 
+## 0.8.0 - 2026-12-08
+**Alarm hệ thống — mã cố định (theo bản duyệt).**
+- Theo từng trạm: SYS-01 Mất kết nối PLC · SYS-02 PLC dừng hoặc treo (vẫn kết nối nhưng heartbeat PLC đứng, tách khỏi SYS-01) ·
+  SYS-03 Lỗi truyền thông · SYS-04 Phản hồi PLC chậm (đọc > 3 lần chu kỳ, tối thiểu 300 ms, liên tục 30 s) ·
+  SYS-05 Ghi xuống PLC thất bại (giữ 30 s) · SYS-06 Sai cấu hình trạm.
+- Máy tính SCADA (Trạm = "Máy tính SCADA"), kiểm tra mỗi 5 s: PC-01 Ổ đĩa sắp đầy (< 10% hoặc < 5 GB) · PC-02 Ổ đĩa đầy (< 1 GB) ·
+  PC-03 Lỗi lưu dữ liệu · PC-04 SCADA tắt bất thường lần trước (cờ config\running.flag) · PC-05 Giờ máy tính bị chỉnh (lệch > 2 phút) ·
+  PC-06 Máy tính quá tải (CPU / RAM > 90% liên tục 1 phút) · PC-07 Mất kết nối mạng máy tính (không có card mạng đang chạy cùng dải IP trạm) ·
+  PC-08 Lỗi sao lưu cấu hình (không chặn việc lưu).
+- Danh sách Alarm: nhóm hệ thống ở đầu bảng, nhãn "Hệ thống", Địa chỉ = IP:Port; ô Trạm có thêm "Máy tính SCADA".
+  Không xóa, không đổi mã / nội dung / mức độ; hướng dẫn mặc định có sẵn, sửa trực tiếp hoặc qua Excel (lưu config\system_guides.json).
+- Excel: dòng hệ thống ở đầu file, Bit = SYS; nhập chỉ lấy Nguyên nhân + Cách xử lý; thiếu dòng không tính là Xóa;
+  mã SYS- / PC- người dùng không được đặt.
+- Đang xảy ra / Lịch sử: Mã alarm hiện SYS-xx / PC-xx (cả lịch sử cũ "Mất kết nối PLC" → SYS-01).
+
 ## 0.7.1 - 2026-12-08
 - Sửa lỗi: alarm đang xảy ra lúc tắt SCADA không có thời gian Kết thúc trong lịch sử. Nay khi tắt ghi Kết thúc = lúc tắt;
   khi khởi động đóng nốt alarm còn mở (mất điện).

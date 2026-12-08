@@ -14,8 +14,8 @@ using Scada.UI.Views;
 
 namespace Scada.UI.ViewModels;
 
-/// <summary>Một dòng trong bảng Danh sách Alarm (chỉ xem).</summary>
-public sealed class AlarmDefRow(AlarmDefinition def, string address, bool active)
+/// <summary>Một dòng trong bảng Danh sách Alarm (chỉ xem). IsSystem = alarm hệ thống SYS-xx / PC-xx.</summary>
+public sealed class AlarmDefRow(AlarmDefinition def, string address, bool active, bool isSystem)
 {
     public AlarmDefinition Definition => def;
     public string Code => def.Code;
@@ -27,19 +27,27 @@ public sealed class AlarmDefRow(AlarmDefinition def, string address, bool active
     public string GuideText => AlarmImportPlanner.GuideText(def.Steps.Count);
     public bool HasGuide => def.Steps.Count > 0;
     public bool IsActive => active;
+    public bool IsSystem => isSystem;
 }
 
 public sealed record NumberedLine(int No, string Text);
 
+/// <summary>Mục trong ô "Trạm": một trạm PLC, hoặc "Máy tính SCADA" (Config = null, chỉ có alarm hệ thống PC-xx).</summary>
+public sealed record StationOption(string Id, string DisplayName, DeviceConfig? Config)
+{
+    public bool IsPc => Config is null;
+}
+
 /// <summary>
 /// Tab "Danh sách Alarm" của trang Alarm: xem danh sách theo trạm, hướng dẫn xử lý, xuất/nhập Excel.
-/// Mã, Bit, Nội dung, Mức độ chỉ đổi qua Excel. Hướng dẫn sửa được trực tiếp (Kỹ thuật trở lên).
+/// Mã, Bit, Nội dung, Mức độ chỉ đổi qua Excel. Hướng dẫn sửa được trực tiếp (Cấp 2 trở lên).
+/// Alarm hệ thống nằm đầu bảng: không xóa, không đổi mã / nội dung, chỉ sửa hướng dẫn.
 /// </summary>
 public sealed class AlarmCatalogViewModel : ObservableObject
 {
     private const string ExcelFilter = "Excel (*.xlsx)|*.xlsx";
     private readonly MainViewModel _main;
-    private DeviceConfig? _station;
+    private StationOption? _station;
     private AlarmDefRow? _selected;
     private string _search = "";
     private string _severityFilter = "Tất cả";
@@ -59,7 +67,7 @@ public sealed class AlarmCatalogViewModel : ObservableObject
         SetFilterCommand = new RelayCommand<string>(f => SeverityFilter = f ?? "Tất cả");
     }
 
-    public ObservableCollection<DeviceConfig> Stations { get; } = [];
+    public ObservableCollection<StationOption> Stations { get; } = [];
     public ObservableCollection<AlarmDefRow> Rows { get; } = [];
     public ObservableCollection<string> Causes { get; } = [];
     public ObservableCollection<NumberedLine> Steps { get; } = [];
@@ -74,7 +82,7 @@ public sealed class AlarmCatalogViewModel : ObservableObject
     public bool CanImport => _main.Can(Permissions.EditAlarms);
     public bool CanEditGuide => _main.Can(Permissions.EditAlarms);
 
-    public DeviceConfig? Station
+    public StationOption? Station
     {
         get => _station;
         set
@@ -148,11 +156,12 @@ public sealed class AlarmCatalogViewModel : ObservableObject
     public bool ShowNoGuide => NoGuide && !IsEditing;
     public bool HasCauses => Causes.Count > 0;
     public bool HasSteps => Steps.Count > 0;
+    public bool SelectedIsSystem => Selected?.IsSystem == true;
     public string EditButtonText => HasGuide ? "Sửa hướng dẫn" : "Thêm hướng dẫn";
     public string StationLabel => Station?.DisplayName ?? "";
     public string SelectedStateText => Selected is null ? "" : Selected.IsActive ? "Đang xảy ra" : "";
 
-    public string CountText => Station is null ? "" : $"{Station.Alarms.Count} / {Station.Alarm.Length} alarm đã khai báo";
+    public string CountText => Station?.Config is { } c ? $"{c.Alarms.Count} / {c.Alarm.Length} alarm đã khai báo" : "";
 
     public string EditedText
     {
@@ -171,8 +180,10 @@ public sealed class AlarmCatalogViewModel : ObservableObject
         var code = Selected?.Code;
         CancelEdit();
         Stations.Clear();
-        foreach (var d in _main.Host.DeviceConfigs) Stations.Add(d);
-        _station = Stations.FirstOrDefault(d => d.Id == id) ?? Stations.FirstOrDefault(d => d.Enabled) ?? Stations.FirstOrDefault();
+        foreach (var d in _main.Host.DeviceConfigs) Stations.Add(new StationOption(d.Id, d.DisplayName, d));
+        Stations.Add(new StationOption(SystemAlarms.PcScope, SystemAlarms.PcSourceName, null));
+        _station = Stations.FirstOrDefault(s => s.Id == id)
+                   ?? Stations.FirstOrDefault(s => s.Config?.Enabled == true) ?? Stations.FirstOrDefault();
         OnPropertyChanged(nameof(Station));
         RebuildRows(code);
         ExportCommand.NotifyCanExecuteChanged();
@@ -191,21 +202,31 @@ public sealed class AlarmCatalogViewModel : ObservableObject
         EditCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Cập nhật cột "đang xảy ra" (gọi theo chu kỳ làm mới của trang Alarm).</summary>
+    /// <summary>Cập nhật dấu "đang xảy ra" (gọi theo chu kỳ làm mới của trang Alarm).</summary>
     public void RefreshActive()
     {
         if (Station is null || IsEditing) return;
-        var active = ActiveNumbers(Station);
-        if (Rows.Any(r => r.IsActive != active.Contains(r.Definition.No))) RebuildRows(Selected?.Code);
+        var active = ActiveKeys(Station.Id);
+        if (Rows.Any(r => r.IsActive != active.Contains(RowKey(Station.Id, r)))) RebuildRows(Selected?.Code);
     }
 
-    private HashSet<int> ActiveNumbers(DeviceConfig station)
+    private static string RowKey(string scopeId, AlarmDefRow r) =>
+        r.IsSystem ? SystemAlarms.Key(scopeId, r.Code) : $"{scopeId}/A{r.Definition.No}";
+
+    private HashSet<string> ActiveKeys(string scopeId)
     {
-        var prefix = station.Id + "/A";
+        var prefix = scopeId + "/";
         return _main.Host.AlarmService.GetCurrent()
-            .Where(r => r.IsActive && r.TagName.StartsWith(prefix, StringComparison.Ordinal))
-            .Select(r => int.TryParse(r.TagName[prefix.Length..], out var n) ? n : -1)
-            .ToHashSet();
+            .Where(r => r.IsActive && r.TagName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            .Select(r => r.TagName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private bool PassFilter(AlarmDefinition a)
+    {
+        if (FilterHeavy && a.Severity != AlarmSeverity.Error) return false;
+        if (FilterLight && a.Severity == AlarmSeverity.Error) return false;
+        var q = Search.Trim();
+        return q.Length == 0 || a.Code.Contains(q, StringComparison.OrdinalIgnoreCase) || a.Text.Contains(q, StringComparison.OrdinalIgnoreCase);
     }
 
     private void RebuildRows(string? keepCode)
@@ -214,19 +235,19 @@ public sealed class AlarmCatalogViewModel : ObservableObject
         Rows.Clear();
         if (Station is { } st)
         {
-            PlcAddress.TryParse(st.Alarm.Start, out var start);
-            var active = ActiveNumbers(st);
-            var q = Search.Trim();
-            foreach (var a in st.Alarms.OrderBy(a => a.No))
+            var active = ActiveKeys(st.Id);
+            string sysAddress = st.Config is { } cfg ? $"{cfg.IpAddress}:{cfg.Port}" : "—";
+            foreach (var g in _main.Host.SystemGuides.Get(st.Id).Where(PassFilter))
+                Rows.Add(new AlarmDefRow(g, sysAddress, active.Contains(SystemAlarms.Key(st.Id, g.Code)), true));
+            if (st.Config is { } c)
             {
-                if (FilterHeavy && a.Severity != AlarmSeverity.Error) continue;
-                if (FilterLight && a.Severity == AlarmSeverity.Error) continue;
-                if (q.Length > 0 && !a.Code.Contains(q, StringComparison.OrdinalIgnoreCase)
-                                 && !a.Text.Contains(q, StringComparison.OrdinalIgnoreCase)) continue;
-                Rows.Add(new AlarmDefRow(a, RangeMath.AlarmAddress(start, a.No), active.Contains(a.No)));
+                PlcAddress.TryParse(c.Alarm.Start, out var start);
+                foreach (var a in c.Alarms.OrderBy(a => a.No).Where(PassFilter))
+                    Rows.Add(new AlarmDefRow(a, RangeMath.AlarmAddress(start, a.No), active.Contains($"{st.Id}/A{a.No}"), false));
             }
         }
-        _selected = Rows.FirstOrDefault(r => keepCode is not null && r.Code == keepCode) ?? Rows.FirstOrDefault();
+        _selected = Rows.FirstOrDefault(r => keepCode is not null && r.Code == keepCode)
+                    ?? Rows.FirstOrDefault(r => !r.IsSystem) ?? Rows.FirstOrDefault();
         OnPropertyChanged(nameof(Selected));
         OnPropertyChanged(nameof(CountText));
         OnPropertyChanged(nameof(StationLabel));
@@ -242,8 +263,8 @@ public sealed class AlarmCatalogViewModel : ObservableObject
             foreach (var c in d.Causes) Causes.Add(c);
             for (int i = 0; i < d.Steps.Count; i++) Steps.Add(new NumberedLine(i + 1, d.Steps[i]));
         }
-        foreach (var name in new[] { nameof(HasSelection), nameof(HasGuide), nameof(NoGuide), nameof(ShowNoGuide), nameof(HasCauses), nameof(HasSteps),
-                     nameof(EditButtonText), nameof(EditedText), nameof(SelectedStateText) })
+        foreach (var name in new[] { nameof(HasSelection), nameof(HasGuide), nameof(NoGuide), nameof(ShowNoGuide), nameof(HasCauses),
+                     nameof(HasSteps), nameof(SelectedIsSystem), nameof(EditButtonText), nameof(EditedText), nameof(SelectedStateText) })
             OnPropertyChanged(name);
         EditCommand.NotifyCanExecuteChanged();
     }
@@ -268,23 +289,37 @@ public sealed class AlarmCatalogViewModel : ObservableObject
 
     private async Task SaveGuideAsync()
     {
-        if (Station is not { } st || Selected?.Definition is not { } d) return;
+        if (Station is not { } st || Selected is not { } row) return;
         if (!_main.Demand(Permissions.EditAlarms, "sửa hướng dẫn xử lý")) return;
+        var d = row.Definition;
 
         var causes = AlarmDefinition.SplitLines(CausesText);
         var steps = AlarmDefinition.SplitLines(StepsText);
         if (causes.SequenceEqual(d.Causes) && steps.SequenceEqual(d.Steps)) { CancelEdit(); return; }
 
-        var all = _main.Host.DeviceConfigs.Select(c => c.Clone()).ToList();
-        var target = all.First(c => c.Id == st.Id).Alarms.First(a => a.No == d.No && a.Code == d.Code);
-        target.Causes = causes;
-        target.Steps = steps;
-        target.GuideEditedBy = _main.Users.CurrentName;
-        target.GuideEditedAt = DateTime.Now;
-        target.GuideEditedVia = "SCADA";
         try
         {
-            await _main.Host.SaveDevicesAsync(all);
+            if (row.IsSystem)
+            {
+                var g = d.Clone();
+                g.Causes = causes;
+                g.Steps = steps;
+                g.GuideEditedBy = _main.Users.CurrentName;
+                g.GuideEditedAt = DateTime.Now;
+                g.GuideEditedVia = "SCADA";
+                _main.Host.SystemGuides.Set(st.Id, [g]);
+            }
+            else
+            {
+                var all = _main.Host.DeviceConfigs.Select(c => c.Clone()).ToList();
+                var target = all.First(c => c.Id == st.Id).Alarms.First(a => a.No == d.No && a.Code == d.Code);
+                target.Causes = causes;
+                target.Steps = steps;
+                target.GuideEditedBy = _main.Users.CurrentName;
+                target.GuideEditedAt = DateTime.Now;
+                target.GuideEditedVia = "SCADA";
+                await _main.Host.SaveDevicesAsync(all);
+            }
         }
         catch (Exception ex)
         {
@@ -292,7 +327,7 @@ public sealed class AlarmCatalogViewModel : ObservableObject
             return;
         }
         await _main.Host.Audit.LogAsync("Sửa hướng dẫn alarm",
-            $"[{st.Name}] {Label(d)}: {d.Causes.Count} nguyên nhân / {d.Steps.Count} bước → {causes.Count} / {steps.Count}");
+            $"[{st.DisplayName}] {Label(d)}: {d.Causes.Count} nguyên nhân / {d.Steps.Count} bước → {causes.Count} / {steps.Count}");
         IsEditing = false;
         Reload();
     }
@@ -304,10 +339,12 @@ public sealed class AlarmCatalogViewModel : ObservableObject
         if (Station is not { } st || !_main.Demand(Permissions.ExportExcel, "xuất Excel")) return;
         var dlg = new SaveFileDialog { Filter = ExcelFilter, FileName = $"Alarm_{st.Id}_{DateTime.Now:yyyy-MM-dd}.xlsx" };
         if (dlg.ShowDialog() != true) return;
+        var user = st.Config?.Alarms ?? [];
+        var sys = _main.Host.SystemGuides.Get(st.Id);
         try
         {
-            await Task.Run(() => AlarmListExcel.Export(dlg.FileName, st));
-            Status = $"Đã xuất {st.Alarms.Count} alarm → {dlg.FileName}";
+            await Task.Run(() => AlarmListExcel.Export(dlg.FileName, st.Id, st.DisplayName, user, sys));
+            Status = $"Đã xuất {user.Count + sys.Count} alarm → {dlg.FileName}";
         }
         catch (IOException ex)
         {
@@ -335,22 +372,27 @@ public sealed class AlarmCatalogViewModel : ObservableObject
 
         // Thời điểm thay đổi = lúc nhấn nhập.
         var importTime = DateTime.Now;
-        var plan = AlarmImportPlanner.Plan(st, file, _main.Users.CurrentName, importTime);
+        var plan = AlarmImportPlanner.Plan(st.Id, st.Config?.Alarm.Length ?? 0, st.Config?.Alarms ?? [],
+            _main.Host.SystemGuides.Get(st.Id), file, _main.Users.CurrentName, importTime);
         var window = new AlarmImportWindow(plan, Path.GetFileName(dlg.FileName)) { Owner = Application.Current.MainWindow };
         if (window.ShowDialog() != true || !plan.CanApply) return;
 
-        var all = _main.Host.DeviceConfigs.Select(c => c.Id == st.Id ? WithAlarms(c, plan.Result) : c.Clone()).ToList();
         try
         {
-            await _main.Host.ApplyDevicesAsync(all);
+            if (plan.SystemUpdates.Count > 0) _main.Host.SystemGuides.Set(st.Id, plan.SystemUpdates);
+            if (plan.HasUserChanges && st.Config is not null)
+            {
+                var all = _main.Host.DeviceConfigs.Select(c => c.Id == st.Id ? WithAlarms(c, plan.Result) : c.Clone()).ToList();
+                await _main.Host.ApplyDevicesAsync(all);
+                _main.BuildDevices();
+            }
         }
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Chưa áp dụng được", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _main.BuildDevices();
-        var detail = $"[{st.Name}] {Path.GetFileName(dlg.FileName)}: Thêm {plan.Count(AlarmChangeKind.Add)}, " +
+        var detail = $"[{st.DisplayName}] {Path.GetFileName(dlg.FileName)}: Thêm {plan.Count(AlarmChangeKind.Add)}, " +
                      $"Sửa {plan.Count(AlarmChangeKind.Edit)}, Xóa {plan.Count(AlarmChangeKind.Delete)}";
         foreach (var c in plan.Changes.Take(30)) detail += $"\n{c.KindText} {c.Code} bit {c.Bit}: {c.Text}";
         await _main.Host.Audit.LogAsync("Nhập danh sách Alarm từ Excel", detail);

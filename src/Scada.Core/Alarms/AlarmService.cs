@@ -51,6 +51,15 @@ public sealed class AlarmService
     public event EventHandler? Changed;
 
     public static string ConnectionKey(DeviceService d) => $"{d.Id}/CONN";
+    public static string SystemKey(DeviceService d, string code) => SystemAlarms.Key(d.Id, code);
+
+    /// <summary>Phản hồi chậm: thời gian đọc vượt 3 lần chu kỳ (tối thiểu 300 ms) liên tục quá khoảng này.</summary>
+    public TimeSpan SlowDelay { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Alarm "Ghi xuống PLC thất bại" tự hết sau khoảng này nếu không lỗi thêm.</summary>
+    public TimeSpan WriteFailHold { get; set; } = TimeSpan.FromSeconds(30);
+
+    private readonly Dictionary<string, DateTime> _slowSince = new(StringComparer.OrdinalIgnoreCase);
     public static string AlarmKey(DeviceService d, int no) => $"{d.Id}/A{no}";
     public static string WarningKey(DeviceService d) => $"{d.Id}/COMWARN";
 
@@ -72,24 +81,36 @@ public sealed class AlarmService
         var now = DateTime.Now;
         lock (_lock)
         {
-            string connKey = ConnectionKey(device);
-            bool lost = !device.IsAlive && (device.HasConnectedOnce || device.LastError is not null);
-            if (lost)
-            {
-                _aliveSince.Remove(connKey);
-                Set(connKey, device.Name, true, "Mất kết nối PLC", AlarmSeverity.Error, now, changed);
-            }
-            else if (_current.TryGetValue(connKey, out var conn) && conn.IsActive)
-            {
-                if (!_aliveSince.TryGetValue(connKey, out var since)) _aliveSince[connKey] = since = now;
-                if (now - since >= ConnectionClearDelay)
-                {
-                    _aliveSince.Remove(connKey);
-                    Set(connKey, device.Name, false, "", AlarmSeverity.Error, now, changed);
-                }
-            }
+            // SYS-01 mất kết nối mạng / SYS-02 vẫn kết nối nhưng heartbeat PLC đứng (STOP, treo)
+            bool everTried = device.HasConnectedOnce || device.LastError is not null;
+            bool stopped = device.IsConnected && !device.IsAlive;
+            bool lost = !device.IsConnected && everTried;
+            SetWithClearDelay(device, SystemAlarms.ConnLost, lost, null, now, changed);
+            SetWithClearDelay(device, SystemAlarms.PlcStopped, stopped, null, now, changed);
+
             var warning = device.IsConnected ? device.Warning : null;
-            Set(WarningKey(device), device.Name, warning is not null, "Lỗi truyền thông: " + (warning ?? ""), AlarmSeverity.Warning, now, changed);
+            SetSys(device, SystemAlarms.CommError, warning is not null, "Lỗi truyền thông: " + (warning ?? ""), now, changed);
+
+            // SYS-04 phản hồi chậm
+            string slowKey = SystemKey(device, SystemAlarms.SlowResponse);
+            bool slowNow = device.IsAlive && device.Ranges.Values.Any(r => r.IsGood && r.LastReadMs > Math.Max(3.0 * r.IntervalMs, 300));
+            if (slowNow)
+            {
+                if (!_slowSince.TryGetValue(slowKey, out var since)) _slowSince[slowKey] = since = now;
+                if (now - since >= SlowDelay) SetSys(device, SystemAlarms.SlowResponse, true, null, now, changed);
+            }
+            else
+            {
+                _slowSince.Remove(slowKey);
+                SetSys(device, SystemAlarms.SlowResponse, false, null, now, changed);
+            }
+
+            // SYS-05 ghi thất bại gần đây, SYS-06 sai cấu hình
+            bool writeFail = device.LastWriteFailTime is { } wf && now - wf < WriteFailHold;
+            SetSys(device, SystemAlarms.WriteFailed, writeFail,
+                "Ghi xuống PLC thất bại: " + (device.LastWriteError ?? ""), now, changed);
+            SetSys(device, SystemAlarms.ConfigError, device.ConfigErrors.Count > 0,
+                "Sai cấu hình trạm: " + string.Join("; ", device.ConfigErrors.Take(2)), now, changed);
 
             foreach (var def in device.Config.Alarms)
             {
@@ -123,6 +144,50 @@ public sealed class AlarmService
         Publish(changed);
     }
 
+    private void SetSys(DeviceService d, string code, bool on, string? text, DateTime now, List<AlarmRecord> changed)
+    {
+        var def = SystemAlarms.Find(code)!;
+        Set(SystemKey(d, code), d.Name, on, text ?? def.Text, def.Severity, now, changed);
+    }
+
+    /// <summary>Bật ngay; chỉ tắt khi đã bình thường liên tục ConnectionClearDelay (tránh mạng chập chờn sinh nhiều alarm).</summary>
+    private void SetWithClearDelay(DeviceService d, string code, bool on, string? text, DateTime now, List<AlarmRecord> changed)
+    {
+        string key = SystemKey(d, code);
+        if (on)
+        {
+            _aliveSince.Remove(key);
+            SetSys(d, code, true, text, now, changed);
+        }
+        else if (_current.TryGetValue(key, out var a) && a.IsActive)
+        {
+            if (!_aliveSince.TryGetValue(key, out var since)) _aliveSince[key] = since = now;
+            if (now - since >= ConnectionClearDelay)
+            {
+                _aliveSince.Remove(key);
+                SetSys(d, code, false, text, now, changed);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Alarm hệ thống của máy tính SCADA (PC-xx), do bộ giám sát máy tính gọi.
+    /// pulse = true: sự kiện một lần (bật rồi tắt ngay, nằm trong danh sách đến khi xác nhận).
+    /// </summary>
+    public void SetPc(string code, bool on, string? text = null, bool pulse = false)
+    {
+        var def = SystemAlarms.Find(code) ?? throw new ArgumentException($"Không có mã {code}", nameof(code));
+        var changed = new List<AlarmRecord>();
+        var now = DateTime.Now;
+        string key = SystemAlarms.Key(SystemAlarms.PcScope, code);
+        lock (_lock)
+        {
+            Set(key, SystemAlarms.PcSourceName, on, text ?? def.Text, def.Severity, now, changed);
+            if (on && pulse) Set(key, SystemAlarms.PcSourceName, false, "", def.Severity, now, changed);
+        }
+        Publish(changed);
+    }
+
     /// <summary>Bỏ alarm của PLC không còn trong cấu hình (sau khi đổi cấu hình).</summary>
     public void RemoveMissing()
     {
@@ -131,11 +196,11 @@ public sealed class AlarmService
             var valid = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var d in _devices.Devices)
             {
-                valid.Add(ConnectionKey(d));
-                valid.Add(WarningKey(d));
+                foreach (var sys in SystemAlarms.For(SystemAlarmScope.Station)) valid.Add(SystemKey(d, sys.Code));
                 foreach (var a in d.Config.Alarms) valid.Add(AlarmKey(d, a.No));
             }
-            foreach (var key in _current.Keys.Where(k => !valid.Contains(k)).ToList()) _current.Remove(key);
+            foreach (var key in _current.Keys.Where(k => !valid.Contains(k) && !k.StartsWith(SystemAlarms.PcScope + "/", StringComparison.OrdinalIgnoreCase)).ToList())
+                _current.Remove(key);
         }
         Changed?.Invoke(this, EventArgs.Empty);
     }

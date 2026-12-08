@@ -49,6 +49,42 @@ public class AlarmTests
     }
 
     [Fact]
+    public async Task Alarm_PlcStopped_IsSys02_NotConnLost()
+    {
+        var plc = new SimulatorPlc();
+        var cfg = TestHelpers.SmallConfig();
+        cfg.PlcHeartbeatOffset = 5;           // word không đổi = PLC STOP
+        cfg.PlcHeartbeatTimeoutMs = 1000;
+        await using var devices = new DeviceManager([cfg], _ => plc);
+        var alarms = new AlarmService(devices);
+        devices.Start();
+        await TestHelpers.WaitUntil(() => alarms.ActiveCount == 1, 5000);
+        var a = alarms.GetCurrent().Single();
+        Assert.Equal("T1/SYS-02", a.TagName);
+        Assert.Equal("PLC dừng hoặc treo", a.Text);
+    }
+
+    [Fact]
+    public async Task Alarm_PcSystemAlarm_PulseStaysUntilAck()
+    {
+        var plc = new SimulatorPlc();
+        await using var devices = new DeviceManager([TestHelpers.SmallConfig()], _ => plc);
+        var alarms = new AlarmService(devices);
+        alarms.SetPc(SystemAlarms.UncleanShutdown, true, pulse: true);
+        var rec = alarms.GetCurrent().Single();
+        Assert.Equal("PC/PC-04", rec.TagName);
+        Assert.Equal(SystemAlarms.PcSourceName, rec.Source);
+        Assert.False(rec.IsActive);           // sự kiện một lần: đã hết, chờ xác nhận
+
+        alarms.SetPc(SystemAlarms.DiskLow, true);
+        Assert.Equal(1, alarms.ActiveCount);
+        alarms.RemoveMissing();               // đổi cấu hình PLC không xóa alarm máy tính
+        Assert.Equal(2, alarms.GetCurrent().Count);
+        alarms.SetPc(SystemAlarms.DiskLow, false);
+        Assert.Equal(0, alarms.ActiveCount);
+    }
+
+    [Fact]
     public async Task Alarm_TwoPlcs_Independent_AndAttachKeepsAlarms()
     {
         var plc1 = new SimulatorPlc();
