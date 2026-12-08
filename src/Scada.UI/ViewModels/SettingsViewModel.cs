@@ -114,8 +114,6 @@ public sealed class SettingsViewModel : ObservableObject
         RevertCommand = new RelayCommand(Reload);
         OpenConfigFolderCommand = new RelayCommand(() => Folders.Open(AppHost.ConfigDir));
         OpenDataFolderCommand = new RelayCommand(() => Folders.Open(_main.Host.DataDir));
-        ExportTagsCommand = new RelayCommand(ExportTags, () => Selected is not null);
-        ImportTagsCommand = new RelayCommand(ImportTags, () => Selected is not null && CanEdit);
         Reload();
     }
 
@@ -142,8 +140,6 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand RevertCommand { get; }
     public RelayCommand OpenConfigFolderCommand { get; }
     public RelayCommand OpenDataFolderCommand { get; }
-    public RelayCommand ExportTagsCommand { get; }
-    public RelayCommand ImportTagsCommand { get; }
 
     /// <summary>"32 tag" — số tag của trạm đang sửa.</summary>
     public string TagCountText => Selected is null ? "" : $"{Selected.Tags.Count} tag";
@@ -160,8 +156,6 @@ public sealed class SettingsViewModel : ObservableObject
         {
             if (!SetProperty(ref _selected, value)) return;
             OnPropertyChanged(nameof(TagCountText));
-            ExportTagsCommand.NotifyCanExecuteChanged();
-            ImportTagsCommand.NotifyCanExecuteChanged();
             var st = Stations.FirstOrDefault(x => x.Config == value);
             if (_selectedStation != st) { _selectedStation = st; OnPropertyChanged(nameof(SelectedStation)); OnPropertyChanged(nameof(HasSelection)); }
             RebuildRows();
@@ -260,7 +254,6 @@ public sealed class SettingsViewModel : ObservableObject
         CopyDeviceCommand.NotifyCanExecuteChanged();
         RemoveDeviceCommand.NotifyCanExecuteChanged();
         SaveCommand.NotifyCanExecuteChanged();
-        ImportTagsCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Gọi khi người dùng sửa bất kỳ ô nào: kiểm tra lỗi và cập nhật xem trước.</summary>
@@ -430,53 +423,6 @@ public sealed class SettingsViewModel : ObservableObject
         Stations.Remove(Stations.First(x => x.Config == old));
         Devices.Remove(old);
         Selected = Devices.FirstOrDefault();
-        OnChanged();
-    }
-
-    // ---------------- Danh sách tag (Excel) ----------------
-
-    private void ExportTags()
-    {
-        if (Selected is not { } cfg || !_main.Demand(Permissions.ExportExcel, "xuất Excel")) return;
-        var dlg = new SaveFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", FileName = $"Tag_{cfg.Id}_{DateTime.Now:yyyyMMdd}.xlsx" };
-        if (dlg.ShowDialog() != true) return;
-        try
-        {
-            ExcelService.ExportDevice(dlg.FileName, cfg);
-            _ = _main.Host.Audit.LogAsync("Xuất danh sách tag", $"[{cfg.Name}] {cfg.Tags.Count} tag → {Path.GetFileName(dlg.FileName)}");
-        }
-        catch (IOException ex)
-        {
-            MessageBox.Show(ex.Message, "Không xuất được", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
-    /// <summary>Nhập tag từ Excel vào trạm đang sửa. Chưa chạy: chờ bấm Lưu và áp dụng (rời trang = hủy).</summary>
-    private void ImportTags()
-    {
-        if (Selected is not { } cfg || !_main.Demand(Permissions.EditTags, "nhập danh sách tag")) return;
-        var dlg = new OpenFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", Title = $"Chọn file tag cho {cfg.Name}" };
-        if (dlg.ShowDialog() != true) return;
-
-        DeviceImportResult result;
-        try { result = ExcelService.ImportDevice(dlg.FileName); }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException)
-        {
-            MessageBox.Show(ex.Message, "Không đọc được file", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        var test = cfg.Clone();
-        test.Tags = result.Tags;
-        var errors = result.Errors.Concat(DeviceValidator.Validate(test)).ToList();
-        if (errors.Count > 0)
-        {
-            var shown = string.Join("\n", errors.Take(20)) + (errors.Count > 20 ? $"\n... và {errors.Count - 20} lỗi khác" : "");
-            MessageBox.Show($"File có {errors.Count} lỗi, chưa nhập:\n\n{shown}", "Lỗi danh sách tag",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        cfg.Tags = result.Tags;
-        OnPropertyChanged(nameof(TagCountText));
         OnChanged();
     }
 

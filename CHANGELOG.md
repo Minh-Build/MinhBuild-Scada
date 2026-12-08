@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 0.9.2 - 2026-12-08
+- Bỏ xuất / nhập danh sách tag bằng Excel (thêm tag mà không có chương trình dùng thì không có tác dụng).
+  Cài đặt › Truyền thông › Danh sách tag chỉ còn số tag và "Xem trước địa chỉ tag…".
+
 ## 0.9.1 - 2026-12-08
 - Cài đặt › Chung: bỏ 3 ô không có tác dụng — "Tag 'máy đang chạy' (Tổng quan)", "Tag đếm OK", "Tag đếm NG"
   (thẻ trạm dùng tag riêng của từng trạm).

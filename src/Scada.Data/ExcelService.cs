@@ -1,169 +1,14 @@
-using System.Globalization;
 using ClosedXML.Excel;
 using Scada.Core.Alarms;
 using Scada.Core.Devices;
-using Scada.Core.Security;
 using Scada.Core.History;
-using Scada.Core.Plc;
-using Scada.Core.Tags;
 
 namespace Scada.Data;
-
-public sealed record DeviceImportResult(List<TagDefinition> Tags, List<string> Errors);
 
 /// <summary>Nhập/xuất Excel (.xlsx) bằng ClosedXML. Không cần cài Microsoft Excel.</summary>
 public static class ExcelService
 {
     private const string DateTimeFormat = "yyyy-mm-dd hh:mm:ss";
-
-    private static readonly string[] TagColumns =
-    [
-        "Name", "Range", "Offset", "DataType", "Unit", "Scale", "Decimals", "Description", "Group",
-        "Dashboard", "Log", "Min", "Max", "WriteLevel", "ButtonMode", "Chars", "Address",
-    ];
-
-    // ---------------- Danh sách tag của 1 PLC (alarm: AlarmListExcel ở trang Alarm) ----------------
-
-    public static void ExportDevice(string path, DeviceConfig device)
-    {
-        using var wb = new XLWorkbook();
-
-        var ws = wb.Worksheets.Add("Tags");
-        WriteHeader(ws, TagColumns);
-        int row = 2;
-        foreach (var t in device.Tags.OrderBy(t => t.Range).ThenBy(t => t.Offset))
-        {
-            int c = 1;
-            ws.Cell(row, c++).Value = t.Name;
-            ws.Cell(row, c++).Value = t.Range.ToString();
-            ws.Cell(row, c++).Value = t.Offset;
-            ws.Cell(row, c++).Value = t.DataType.ToString();
-            ws.Cell(row, c++).Value = t.Unit;
-            ws.Cell(row, c++).Value = t.Scale;
-            if (t.Decimals >= 0) ws.Cell(row, c).Value = t.Decimals;
-            c++;
-            ws.Cell(row, c++).Value = t.Description;
-            ws.Cell(row, c++).Value = t.Group;
-            ws.Cell(row, c++).Value = t.ShowOnDashboard;
-            ws.Cell(row, c++).Value = t.LogHistory;
-            if (t.Min is { } min) ws.Cell(row, c).Value = min;
-            c++;
-            if (t.Max is { } max) ws.Cell(row, c).Value = max;
-            c++;
-            ws.Cell(row, c++).Value = t.WriteLevel.ToString();
-            ws.Cell(row, c++).Value = t.ButtonMode.ToString();
-            if (t.DataType == TagDataType.String) ws.Cell(row, c).Value = t.Chars;
-            c++;
-            ws.Cell(row, c).Value = PlcAddress.TryParse(device.GetRange(t.Range).Start, out var start)
-                ? RangeMath.TagAddress(start, t) : "";
-            row++;
-        }
-        ws.Columns().AdjustToContents();
-
-        var help = wb.Worksheets.Add("HuongDan");
-        string[] lines =
-        [
-            $"PLC: {device.Name} ({device.Id})",
-            $"Dải: Đọc Bit {device.ReadBit.Start}, Ghi Bit {device.WriteBit.Start}, Đọc Word {device.ReadWord.Start}, Ghi Word {device.WriteWord.Start}, Alarm {device.Alarm.Start}",
-            "Range: ReadBit / WriteBit / ReadWord / WriteWord",
-            "Offset: vị trí trong dải, tính từ 0 (dải Bit: số bit; dải Word: số word)",
-            "DataType: Bool (dải Bit) / Int16 / Int32 / Float / String (dải Word; Int32, Float chiếm 2 word; String chiếm Chars/2 word)",
-            "Chars: số ký tự của tag kiểu String (ví dụ model 20 ký tự = 10 word)",
-            "Scale: hệ số nhân (0.01 = 2 số lẻ). Decimals: số lẻ hiển thị, trống = tự động",
-            "Dashboard / Log: TRUE hoặc FALSE",
-            "Min / Max: giới hạn khi ghi (dải Ghi Word), trống = không giới hạn",
-            "WriteLevel: Operator / Engineer / Admin. ButtonMode: Pulse (nhấn nhả) / Toggle (bật tắt)",
-            "Cột Address chỉ để xem, không cần nhập",
-        ];
-        for (int i = 0; i < lines.Length; i++) help.Cell(i + 1, 1).Value = lines[i];
-        help.Column(1).Width = 100;
-
-        wb.SaveAs(path);
-    }
-
-    public static DeviceImportResult ImportDevice(string path)
-    {
-        var tags = new List<TagDefinition>();
-        var errors = new List<string>();
-
-        using var wb = new XLWorkbook(path);
-        if (wb.Worksheets.TryGetWorksheet("Tags", out var ws)) ImportTags(ws, tags, errors);
-        else errors.Add("Không có sheet 'Tags'");
-        return new DeviceImportResult(tags, errors);
-    }
-
-    private static void ImportTags(IXLWorksheet ws, List<TagDefinition> tags, List<string> errors)
-    {
-        var columns = ReadHeader(ws);
-        if (!columns.ContainsKey("Name") || !columns.ContainsKey("Range") || !columns.ContainsKey("Offset"))
-        {
-            errors.Add("Sheet Tags: dòng 1 phải có cột 'Name', 'Range', 'Offset'");
-            return;
-        }
-        string Text(IXLRow r, string column) => columns.TryGetValue(column, out var c) ? r.Cell(c).GetString().Trim() : "";
-
-        int lastRow = ws.LastRowUsed()?.RowNumber() ?? 1;
-        for (int rowNo = 2; rowNo <= lastRow; rowNo++)
-        {
-            var r = ws.Row(rowNo);
-            var name = Text(r, "Name");
-            if (name.Length == 0 && Text(r, "Offset").Length == 0) continue;
-            string where = $"Tags dòng {rowNo}";
-
-            if (!Enum.TryParse<RangeKind>(Text(r, "Range"), true, out var range) || range == RangeKind.Alarm)
-            { errors.Add($"{where}: Range '{Text(r, "Range")}' không hợp lệ"); continue; }
-            if (!int.TryParse(Text(r, "Offset"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int offset))
-            { errors.Add($"{where}: Offset '{Text(r, "Offset")}' không phải số"); continue; }
-
-            var typeText = Text(r, "DataType");
-            TagDataType type;
-            if (typeText.Length == 0) type = RangeMath.IsBitRange(range) ? TagDataType.Bool : TagDataType.Int16;
-            else if (!Enum.TryParse(typeText, true, out type)) { errors.Add($"{where}: DataType '{typeText}' không hợp lệ"); continue; }
-
-            double scale = 1;
-            var scaleText = Text(r, "Scale");
-            if (scaleText.Length > 0 && !TryParseDouble(scaleText, out scale)) { errors.Add($"{where}: Scale '{scaleText}' không hợp lệ"); continue; }
-
-            int decimals = -1;
-            var decText = Text(r, "Decimals");
-            if (decText.Length > 0 && (!int.TryParse(decText, out decimals) || decimals is < 0 or > 6))
-            { errors.Add($"{where}: Decimals phải từ 0 đến 6"); continue; }
-
-            double? min = null, max = null;
-            if (Text(r, "Min") is { Length: > 0 } minText) { if (TryParseDouble(minText, out var v)) min = v; else { errors.Add($"{where}: Min không hợp lệ"); continue; } }
-            if (Text(r, "Max") is { Length: > 0 } maxText) { if (TryParseDouble(maxText, out var v)) max = v; else { errors.Add($"{where}: Max không hợp lệ"); continue; } }
-
-            var level = UserLevel.Operator;
-            if (Text(r, "WriteLevel") is { Length: > 0 } lv && !Enum.TryParse(lv, true, out level)) { errors.Add($"{where}: WriteLevel '{lv}' không hợp lệ"); continue; }
-            var mode = ButtonMode.Pulse;
-            if (Text(r, "ButtonMode") is { Length: > 0 } bm && !Enum.TryParse(bm, true, out mode)) { errors.Add($"{where}: ButtonMode '{bm}' không hợp lệ"); continue; }
-
-            int chars = 16;
-            if (Text(r, "Chars") is { Length: > 0 } ch && (!int.TryParse(ch, out chars) || chars is < 1 or > 128))
-            { errors.Add($"{where}: Chars phải từ 1 đến 128"); continue; }
-
-            tags.Add(new TagDefinition
-            {
-                Name = name, Range = range, Offset = offset, DataType = type,
-                Unit = Text(r, "Unit"), Scale = scale, Decimals = decimals,
-                Description = Text(r, "Description"), Group = Text(r, "Group"),
-                ShowOnDashboard = ParseBool(Text(r, "Dashboard")), LogHistory = ParseBool(Text(r, "Log")),
-                Min = min, Max = max, WriteLevel = level, ButtonMode = mode, Chars = chars,
-            });
-        }
-    }
-
-    private static Dictionary<string, int> ReadHeader(IXLWorksheet ws)
-    {
-        var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        int lastColumn = ws.LastColumnUsed()?.ColumnNumber() ?? 0;
-        for (int c = 1; c <= lastColumn; c++)
-        {
-            var name = ws.Row(1).Cell(c).GetString().Trim();
-            if (name.Length > 0) columns[name] = c;
-        }
-        return columns;
-    }
 
     // ---------------- Lịch sử ----------------
 
@@ -259,10 +104,4 @@ public static class ExcelService
         ws.SheetView.FreezeRows(1);
     }
 
-    private static bool ParseBool(string text) =>
-        text.Trim().ToUpperInvariant() is "TRUE" or "1" or "X" or "YES" or "Y" or "CÓ" or "ON";
-
-    private static bool TryParseDouble(string text, out double value) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
-        || double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value);
 }

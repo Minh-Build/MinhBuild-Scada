@@ -22,48 +22,6 @@ public sealed class DataTests : IDisposable
     }
 
     [Fact]
-    public void Excel_Device_RoundTrip()
-    {
-        var path = Path.Combine(_dir, "device.xlsx");
-        var device = DemoDevice.Create();
-        ExcelService.ExportDevice(path, device);
-
-        var result = ExcelService.ImportDevice(path);
-        Assert.Empty(result.Errors);
-        Assert.Equal(device.Tags.Count, result.Tags.Count);
-
-        var model = result.Tags.Single(t => t.Name == "Model");
-        Assert.Equal(RangeKind.ReadWord, model.Range);
-        Assert.Equal(16, model.Offset);
-        Assert.Equal(TagDataType.String, model.DataType);
-        Assert.Equal(20, model.Chars);
-        Assert.Equal(TagDataType.Int32, result.Tags.Single(t => t.Name == "CountIn").DataType);
-        Assert.Equal(Scada.Core.Security.UserLevel.Engineer, result.Tags.Single(t => t.Name == "BtnResetCount").WriteLevel);
-        Assert.Equal(ButtonMode.Toggle, result.Tags.Single(t => t.Name == "AutoSelect").ButtonMode);
-
-        var copy = device.Clone();
-        copy.Tags = result.Tags;
-        Assert.Empty(DeviceValidator.Validate(copy));
-    }
-
-    [Fact]
-    public void Excel_Import_ReportsRowErrors()
-    {
-        var path = Path.Combine(_dir, "bad.xlsx");
-        var device = DemoDevice.Create();
-        ExcelService.ExportDevice(path, device);
-        using (var wb = new ClosedXML.Excel.XLWorkbook(path))
-        {
-            var ws = wb.Worksheet("Tags");
-            ws.Cell(2, 2).Value = "Khong";      // Range sai
-            ws.Cell(3, 3).Value = "abc";        // Offset sai
-            wb.Save();
-        }
-        var result = ExcelService.ImportDevice(path);
-        Assert.Equal(2, result.Errors.Count);
-    }
-
-    [Fact]
     public void Backup_Prune_KeepsNewest()
     {
         var dir = Path.Combine(_dir, "backup");
