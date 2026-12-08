@@ -82,35 +82,35 @@
                                 </StackPanel>
                             </Border>
                             <Border x:Name="Chip" Grid.Column="2" CornerRadius="5" Padding="11,4" Margin="8,0,0,0" BorderThickness="1"
-                                    Background="#14532D" BorderBrush="{StaticResource StAuto}" VerticalAlignment="Center">
+                                    Background="#14532D" BorderBrush="{StaticResource StAuto}" VerticalAlignment="Center" ToolTip="{Binding StateAddress}">
                                 <TextBlock x:Name="ChipText" Text="{Binding StateText}" FontSize="13" FontWeight="Bold" Foreground="#BBF7D0"/>
                             </Border>
                             <Ellipse x:Name="Dot" Grid.Column="3" Width="15" Height="15" Margin="12,0,0,0" VerticalAlignment="Center"
                                      Fill="#166534" ToolTip="Heartbeat PLC"/>
                         </Grid>
                         <TextBlock Text="{Binding Model, StringFormat='Model: {0}'}" FontFamily="Consolas" FontSize="13"
-                                   Foreground="{StaticResource SubTextBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                   Foreground="{StaticResource SubTextBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding ModelAddress}"/>
 
                         <!-- 4 số liệu -->
                         <UniformGrid x:Name="Values" Columns="4" Margin="0,12,0,0">
-                            <StackPanel>
+                            <StackPanel Background="Transparent" ToolTip="{Binding InAddress}">
                                 <TextBlock Text="{DynamicResource Card.In}" Style="{StaticResource ValLabel}"/>
                                 <TextBlock Text="{Binding InText}" Style="{StaticResource ValText}"/>
                             </StackPanel>
-                            <StackPanel>
+                            <StackPanel Background="Transparent" ToolTip="{Binding OutAddress}">
                                 <TextBlock Text="{DynamicResource Card.Out}" Style="{StaticResource ValLabel}"/>
                                 <TextBlock Text="{Binding OutText}" Style="{StaticResource ValText}"/>
                             </StackPanel>
-                            <StackPanel>
+                            <StackPanel Background="Transparent" ToolTip="{Binding CycleAddress}">
                                 <TextBlock Text="{DynamicResource Card.Cycle}" Style="{StaticResource ValLabel}"/>
                                 <TextBlock Text="{Binding CycleText}" Style="{StaticResource ValText}"/>
                             </StackPanel>
-                            <StackPanel>
+                            <StackPanel Background="Transparent" ToolTip="{Binding AvailabilityAddress}">
                                 <TextBlock Text="{DynamicResource Card.Avail}" Style="{StaticResource ValLabel}"/>
                                 <TextBlock Text="{Binding AvailabilityText}" Style="{StaticResource ValText}"/>
                             </StackPanel>
                         </UniformGrid>
-                        <StackPanel x:Name="LossRow" Orientation="Horizontal" Margin="0,8,0,0">
+                        <StackPanel x:Name="LossRow" Orientation="Horizontal" Margin="0,8,0,0" Background="Transparent" ToolTip="{Binding LossAddress}">
                             <TextBlock Text="{DynamicResource Card.Loss}" Style="{StaticResource ValLabel}" Margin="0,0,6,0"/>
                             <TextBlock x:Name="LossValue" Text="{Binding LossText}" FontSize="12" FontWeight="Bold"/>
                         </StackPanel>

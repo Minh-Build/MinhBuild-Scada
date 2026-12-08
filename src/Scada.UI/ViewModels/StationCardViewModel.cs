@@ -165,6 +165,24 @@ public sealed class StationCardViewModel : ObservableObject
         BlinkDim = State == StationState.Heavy && heavy is { IsAcked: false } && blinkPhase;
     }
 
+    // Địa chỉ INTERFACE hiện khi chỉ chuột (null = tag chưa gán → không hiện)
+    public string? InAddress => Addr(Device.Service.Config.Card.InTag);
+    public string? OutAddress => Addr(Device.Service.Config.Card.OutTag);
+    public string? CycleAddress => Addr(Device.Service.Config.Card.CycleTag);
+    public string? AvailabilityAddress => Addr(Device.Service.Config.Card.AvailabilityTag);
+    public string? ModelAddress => Addr(Device.Service.Config.Card.ModelTag);
+    public string? StateAddress => Addr(Device.Service.Config.Card.AutoTag);
+    public string? LossAddress => Join(InAddress, OutAddress);
+    public string? PosAddress => Join(Addr(Device.Service.Config.Card.PosXTag), Addr(Device.Service.Config.Card.PosYTag));
+
+    private string? Addr(string name) => Tag(name)?.Address;
+
+    private static string? Join(params string?[] parts)
+    {
+        var list = parts.Where(p => !string.IsNullOrEmpty(p)).ToList();
+        return list.Count == 0 ? null : string.Join(", ", list);
+    }
+
     private TagState? Tag(string name) => string.IsNullOrWhiteSpace(name) ? null : Device.Service.Find(name);
 
     /// <summary>Đã từng đọc được giá trị (giữ giá trị cuối khi mất kết nối).</summary>

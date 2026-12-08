@@ -129,7 +129,7 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                             <TextBlock Text="{DynamicResource Det.Model}" Style="{StaticResource Label}" FontSize="13" Width="56"/>
-                            <TextBlock Text="{Binding Model}" FontFamily="Consolas" FontSize="13"/>
+                            <TextBlock Text="{Binding Model}" FontFamily="Consolas" FontSize="13" ToolTip="{Binding Card.ModelAddress}"/>
                         </StackPanel>
                     </StackPanel>
                     <Grid Grid.Column="2" VerticalAlignment="Center">
@@ -254,7 +254,8 @@
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                            Visibility="{Binding HasPath, Converter={StaticResource InvBoolToVis}}"/>
                                 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12" Padding="10,5" CornerRadius="6"
-                                        Background="#D914181D" Visibility="{Binding HasPath, Converter={StaticResource BoolToVis}}">
+                                        Background="#D914181D" Visibility="{Binding HasPath, Converter={StaticResource BoolToVis}}"
+                                        ToolTip="{Binding Card.PosAddress}">
                                     <TextBlock Text="{Binding PosText}" FontFamily="Consolas" FontSize="13" Foreground="#FDBA74"/>
                                 </Border>
                             </Grid>
@@ -323,13 +324,13 @@
                     <!-- Sản lượng -->
                     <Border DockPanel.Dock="Bottom" Style="{StaticResource Box}" Padding="10,8" Margin="0,10,0,0">
                         <UniformGrid Columns="4">
-                            <StackPanel><TextBlock Text="{DynamicResource Card.In}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Background="Transparent" ToolTip="{Binding Card.InAddress}"><TextBlock Text="{DynamicResource Card.In}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding Card.InText}" FontSize="16" FontWeight="Bold"/></StackPanel>
-                            <StackPanel><TextBlock Text="{DynamicResource Card.Out}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Background="Transparent" ToolTip="{Binding Card.OutAddress}"><TextBlock Text="{DynamicResource Card.Out}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding Card.OutText}" FontSize="16" FontWeight="Bold"/></StackPanel>
-                            <StackPanel><TextBlock Text="{DynamicResource Card.Cycle}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Background="Transparent" ToolTip="{Binding Card.CycleAddress}"><TextBlock Text="{DynamicResource Card.Cycle}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding Card.CycleText}" FontSize="16" FontWeight="Bold"/></StackPanel>
-                            <StackPanel><TextBlock Text="{DynamicResource Card.Avail}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Background="Transparent" ToolTip="{Binding Card.AvailabilityAddress}"><TextBlock Text="{DynamicResource Card.Avail}" Style="{StaticResource Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding Card.AvailabilityText}" FontSize="16" FontWeight="Bold"/></StackPanel>
                         </UniformGrid>
                     </Border>

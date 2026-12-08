@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 0.9.7 - 2026-12-08
+- Chỉ chuột vào số liệu hiện địa chỉ INTERFACE (giống nút vận hành, chỉ địa chỉ): Chi tiết trạm (4 ô sản lượng, Model, tọa độ X/Y)
+  và thẻ trạm ở Tổng quan (4 số liệu, Model, nhãn trạng thái, hao hụt). Nhiều word: đầu–cuối (W2–W3); ghép nhiều tag: cách dấu phẩy.
+
 ## 0.9.6 - 2026-12-08
 **Cột "Người dùng" (theo bản duyệt).**
 - Nhật ký thao tác lưu cả tên đăng nhập và tên hiển thị lúc thao tác (cột mới audit.name). Màn hình hiện "Nguyễn Văn Minh (minh.nv)";
