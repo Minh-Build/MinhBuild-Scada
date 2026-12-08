@@ -231,6 +231,8 @@ public sealed class MainViewModel : ObservableObject
         _pageKey = CurrentPage == Overview ? "Overview" : key;
         OnPropertyChanged(nameof(PageKey));
         if (CurrentPage is AlarmsViewModel) Alarms.Refresh();
+        if (CurrentPage is AlarmsViewModel && previous is not AlarmsViewModel) Alarms.Catalog.Reload();
+        if (previous is AlarmsViewModel && CurrentPage is not AlarmsViewModel) Alarms.Catalog.OnLeaving();
         if (previous is SettingsViewModel && CurrentPage is not SettingsViewModel) Settings.OnLeaving();
         if (CurrentPage is SettingsViewModel && previous is not SettingsViewModel) Settings.OnOpened();
         if (CurrentPage is AccountsViewModel) Accounts.OnOpened();
@@ -280,6 +282,7 @@ public sealed class MainViewModel : ObservableObject
         Settings.OnSessionChanged();
         Accounts.OnSessionChanged();
         Data.OnSessionChanged();
+        Alarms.Catalog.OnSessionChanged();
         if (CurrentPage is AccountsViewModel && !CanViewAccounts) Navigate("Overview");
     }
 

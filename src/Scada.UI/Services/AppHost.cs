@@ -118,6 +118,27 @@ public sealed class AppHost
     }
 
     /// <summary>
+    /// Lưu cấu hình PLC mà không khởi động lại truyền thông: chỉ dùng cho thay đổi không ảnh hưởng truyền thông
+    /// (hướng dẫn xử lý alarm). Sao lưu file cũ trước khi lưu.
+    /// </summary>
+    public async Task SaveDevicesAsync(List<DeviceConfig> newConfigs)
+    {
+        await _applyGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            Directory.CreateDirectory(BackupDir);
+            if (File.Exists(DevicesPath))
+                File.Copy(DevicesPath, Path.Combine(BackupDir, $"plcs_{DateTime.Now:yyyyMMdd_HHmmss}.json"), overwrite: true);
+            JsonFile.Save(DevicesPath, newConfigs);
+            DeviceConfigs = newConfigs;
+        }
+        finally
+        {
+            _applyGate.Release();
+        }
+    }
+
+    /// <summary>
     /// Áp dụng cấu hình PLC mới ngay (không cần khởi động lại): sao lưu file cũ, lưu file mới,
     /// dừng truyền thông cũ, chạy truyền thông mới. Alarm đang có được giữ nguyên.
     /// </summary>

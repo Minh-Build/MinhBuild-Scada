@@ -80,68 +80,19 @@ public sealed class RangeRowViewModel(DeviceConfig config, RangeKind kind, strin
     public bool IsChanged => currentStart is not null && !string.Equals(currentStart, Range.Start, StringComparison.OrdinalIgnoreCase);
 }
 
-/// <summary>Một dòng alarm trong tab "Danh sách Alarm".</summary>
-public sealed class AlarmRowViewModel(AlarmDefinition def, DeviceConfig config, Action changed) : ObservableObject
-{
-    public AlarmDefinition Definition => def;
-
-    public int No
-    {
-        get => def.No;
-        set
-        {
-            if (value == def.No) return;
-            def.No = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(Address));
-            changed();
-        }
-    }
-
-    public string Text
-    {
-        get => def.Text;
-        set
-        {
-            if (value == def.Text) return;
-            def.Text = value ?? "";
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(IsEmpty));
-            changed();
-        }
-    }
-
-    public AlarmSeverity Severity
-    {
-        get => def.Severity;
-        set
-        {
-            if (value == def.Severity) return;
-            def.Severity = value;
-            OnPropertyChanged();
-            changed();
-        }
-    }
-
-    public string Address => PlcAddress.TryParse(config.Alarm.Start, out var s) ? RangeMath.AlarmAddress(s, def.No) : "?";
-    public bool IsEmpty => string.IsNullOrWhiteSpace(def.Text);
-    public void RefreshAddress() => OnPropertyChanged(nameof(Address));
-}
-
 /// <summary>Xem trước địa chỉ tag: cũ → mới.</summary>
 public sealed record PreviewRow(string Name, string Range, string Offset, string OldAddress, string NewAddress, bool Changed);
 
 public sealed record Option<T>(T Value, string Text);
 
 /// <summary>
-/// Trang Cài đặt: Truyền thông (danh sách PLC), Vùng dữ liệu, Danh sách Alarm, Chung.
+/// Trang Cài đặt: Truyền thông (danh sách PLC), Chung.
 /// Sửa trên bản sao; bấm Lưu thì kiểm tra lỗi rồi áp dụng ngay. Cần quyền Kỹ thuật.
 /// </summary>
 public sealed class SettingsViewModel : ObservableObject
 {
     private readonly MainViewModel _main;
     private DeviceConfig? _selected;
-    private AlarmRowViewModel? _selectedAlarm;
     private string _errors = "";
     private string _status = "";
     private bool _dirty;
@@ -157,8 +108,6 @@ public sealed class SettingsViewModel : ObservableObject
         CopyDeviceCommand = new RelayCommand(CopyDevice, () => CanEdit && Selected is not null);
         RemoveDeviceCommand = new RelayCommand(RemoveDevice, () => CanEdit && Selected is not null);
         TestCommand = new AsyncRelayCommand(() => SelectedStation?.TestAsync() ?? Task.CompletedTask, () => SelectedStation is not null);
-        AddAlarmCommand = new RelayCommand(AddAlarm, () => CanEdit && Selected is not null);
-        RemoveAlarmCommand = new RelayCommand(RemoveAlarm, () => CanEdit && SelectedAlarm is not null);
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanEdit && !HasErrors);
         RevertCommand = new RelayCommand(Reload);
         OpenConfigFolderCommand = new RelayCommand(() => DataViewModel.OpenFolder(AppHost.ConfigDir));
@@ -169,11 +118,9 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Danh sách trạm bên trái tab Truyền thông (cùng thứ tự với Devices).</summary>
     public ObservableCollection<StationEditViewModel> Stations { get; } = [];
     public ObservableCollection<RangeRowViewModel> RangeRows { get; } = [];
-    public ObservableCollection<AlarmRowViewModel> AlarmRows { get; } = [];
     public ObservableCollection<PreviewRow> Preview { get; } = [];
 
     public IReadOnlyList<string> PlcTypes => PlcFactory.Types;
-    public IReadOnlyList<AlarmSeverity> Severities { get; } = Enum.GetValues<AlarmSeverity>();
     public IReadOnlyList<Option<UserLevel>> Levels { get; } =
         [new(UserLevel.Viewer, "Xem"), new(UserLevel.Operator, "Vận hành")];
 
@@ -183,8 +130,6 @@ public sealed class SettingsViewModel : ObservableObject
     public AsyncRelayCommand TestCommand { get; }
     /// <summary>Nút "Đăng nhập Kỹ thuật" trên banner khi chưa đủ quyền.</summary>
     public RelayCommand LoginCommand => _main.LoginCommand;
-    public RelayCommand AddAlarmCommand { get; }
-    public RelayCommand RemoveAlarmCommand { get; }
     public AsyncRelayCommand SaveCommand { get; }
     public RelayCommand RevertCommand { get; }
     public RelayCommand OpenConfigFolderCommand { get; }
@@ -193,7 +138,7 @@ public sealed class SettingsViewModel : ObservableObject
     public bool IsReadOnly => !CanEdit;
     public ScadaOptions Options { get => _options; private set => SetProperty(ref _options, value); }
 
-    /// <summary>PLC đang sửa (tab Vùng dữ liệu, Alarm).</summary>
+    /// <summary>PLC đang sửa.</summary>
     public DeviceConfig? Selected
     {
         get => _selected;
@@ -207,7 +152,6 @@ public sealed class SettingsViewModel : ObservableObject
             TestCommand.NotifyCanExecuteChanged();
             CopyDeviceCommand.NotifyCanExecuteChanged();
             RemoveDeviceCommand.NotifyCanExecuteChanged();
-            AddAlarmCommand.NotifyCanExecuteChanged();
         }
     }
 
@@ -235,11 +179,6 @@ public sealed class SettingsViewModel : ObservableObject
         foreach (var st in Stations) st.RefreshStatus();
     }
 
-    public AlarmRowViewModel? SelectedAlarm
-    {
-        get => _selectedAlarm;
-        set { if (SetProperty(ref _selectedAlarm, value)) RemoveAlarmCommand.NotifyCanExecuteChanged(); }
-    }
 
     public int HeartbeatOffset
     {
@@ -273,8 +212,6 @@ public sealed class SettingsViewModel : ObservableObject
         Selected is { HeartbeatOffset: >= 0 } s && PlcAddress.TryParse(s.WriteWord.Start, out var ws)
             ? ws.Offset(s.HeartbeatOffset).ToString() : "Tắt";
 
-    public string AlarmSummary => Selected is null ? "" :
-        $"{Selected.Alarms.Count} alarm · dải {Selected.Alarm.Start} ({Selected.Alarm.Length} alarm)";
 
     public string Errors
     {
@@ -305,8 +242,6 @@ public sealed class SettingsViewModel : ObservableObject
         AddDeviceCommand.NotifyCanExecuteChanged();
         CopyDeviceCommand.NotifyCanExecuteChanged();
         RemoveDeviceCommand.NotifyCanExecuteChanged();
-        AddAlarmCommand.NotifyCanExecuteChanged();
-        RemoveAlarmCommand.NotifyCanExecuteChanged();
         SaveCommand.NotifyCanExecuteChanged();
     }
 
@@ -315,10 +250,8 @@ public sealed class SettingsViewModel : ObservableObject
     {
         Dirty = true;
         RefreshPreview();
-        foreach (var a in AlarmRows) a.RefreshAddress();
         OnPropertyChanged(nameof(HeartbeatAddress));
         OnPropertyChanged(nameof(PlcHeartbeatAddress));
-        OnPropertyChanged(nameof(AlarmSummary));
         Errors = string.Join("\n", DeviceValidator.ValidateAll(Devices.ToList()));
         UpdateSummary();
     }
@@ -373,20 +306,16 @@ public sealed class SettingsViewModel : ObservableObject
     private void RebuildRows()
     {
         RangeRows.Clear();
-        AlarmRows.Clear();
         if (Selected is { } cfg)
         {
             var current = _main.Host.DeviceConfigs.FirstOrDefault(d => d.Id == cfg.Id);
             foreach (var kind in Enum.GetValues<RangeKind>())
                 RangeRows.Add(new RangeRowViewModel(cfg, kind, current?.GetRange(kind).Start, OnChanged));
-            foreach (var a in cfg.Alarms.OrderBy(a => a.No))
-                AlarmRows.Add(new AlarmRowViewModel(a, cfg, OnChanged));
         }
         OnPropertyChanged(nameof(HeartbeatOffset));
         OnPropertyChanged(nameof(HeartbeatAddress));
         OnPropertyChanged(nameof(PlcHeartbeatOffset));
         OnPropertyChanged(nameof(PlcHeartbeatAddress));
-        OnPropertyChanged(nameof(AlarmSummary));
         RefreshPreview();
     }
 
@@ -475,40 +404,6 @@ public sealed class SettingsViewModel : ObservableObject
         OnChanged();
     }
 
-    // ---------------- Alarm ----------------
-
-    private void AddAlarm()
-    {
-        if (Selected is not { } cfg) return;
-        int no = 0;
-        var used = cfg.Alarms.Select(a => a.No).ToHashSet();
-        while (used.Contains(no)) no++;
-        if (no >= cfg.Alarm.Length)
-        {
-            MessageBox.Show($"Dải Alarm đã đủ {cfg.Alarm.Length} alarm. Tăng độ dài dải Alarm trước.", "Hết chỗ",
-                MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-        var def = new AlarmDefinition { No = no, Text = "", Severity = AlarmSeverity.Error };
-        cfg.Alarms.Add(def);
-        var row = new AlarmRowViewModel(def, cfg, OnChanged);
-        AlarmRows.Add(row);
-        SelectedAlarm = row;
-        OnChanged();
-    }
-
-    private void RemoveAlarm()
-    {
-        if (Selected is not { } cfg || SelectedAlarm is not { } row) return;
-        var label = row.IsEmpty ? $"số {row.No}" : $"số {row.No} \"{row.Text}\"";
-        if (MessageBox.Show($"Xóa alarm {label}?\n(Chỉ có hiệu lực khi bấm Lưu)", "Xóa alarm",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        cfg.Alarms.Remove(row.Definition);
-        AlarmRows.Remove(row);
-        SelectedAlarm = null;
-        OnChanged();
-    }
-
     // ---------------- Lưu ----------------
 
     private async Task SaveAsync()
@@ -524,11 +419,7 @@ public sealed class SettingsViewModel : ObservableObject
         Errors = string.Join("\n", errors);
         if (errors.Count > 0)
         {
-            var empty = list.SelectMany(d => d.Alarms.Where(a => string.IsNullOrWhiteSpace(a.Text)).Select(a => $"{d.Name}: alarm số {a.No}")).ToList();
-            var msg = empty.Count > 0
-                ? $"Không cho phép để trống nội dung alarm:\n{string.Join("\n", empty.Take(10))}\n\n"
-                : "";
-            MessageBox.Show(msg + $"Có {errors.Count} lỗi, chưa lưu:\n\n{string.Join("\n", errors.Take(15))}",
+            MessageBox.Show($"Có {errors.Count} lỗi, chưa lưu:\n\n{string.Join("\n", errors.Take(15))}",
                 "Chưa lưu được", MessageBoxButton.OK, MessageBoxImage.Warning);
             Status = $"Chưa lưu: {errors.Count} lỗi";
             return;
@@ -596,13 +487,6 @@ public sealed class SettingsViewModel : ObservableObject
             if (o.HeartbeatOffset != n.HeartbeatOffset) changes.Add($"{p} Heartbeat: +{o.HeartbeatOffset} → +{n.HeartbeatOffset}");
             if (o.PlcHeartbeatOffset != n.PlcHeartbeatOffset) changes.Add($"{p} Heartbeat PLC: +{o.PlcHeartbeatOffset} → +{n.PlcHeartbeatOffset}");
 
-            var oldAlarms = o.Alarms.ToDictionary(x => x.No);
-            var newAlarms = n.Alarms.ToDictionary(x => x.No);
-            foreach (var x in n.Alarms.Where(x => !oldAlarms.ContainsKey(x.No))) changes.Add($"{p} Thêm alarm {x.No}: {x.Text}");
-            foreach (var x in o.Alarms.Where(x => !newAlarms.ContainsKey(x.No))) changes.Add($"{p} Xóa alarm {x.No}: {x.Text}");
-            foreach (var x in n.Alarms)
-                if (oldAlarms.TryGetValue(x.No, out var y) && (y.Text != x.Text || y.Severity != x.Severity))
-                    changes.Add($"{p} Sửa alarm {x.No}: \"{y.Text}\" ({y.Severity}) → \"{x.Text}\" ({x.Severity})");
             if (o.Tags.Count != n.Tags.Count) changes.Add($"{p} Số tag: {o.Tags.Count} → {n.Tags.Count}");
         }
         return changes;

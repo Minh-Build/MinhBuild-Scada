@@ -10,7 +10,7 @@ using Serilog;
 
 namespace Scada.UI.ViewModels;
 
-/// <summary>Trang Dữ liệu: xuất lịch sử ra Excel; nhập/xuất danh sách tag + alarm của PLC bằng Excel.</summary>
+/// <summary>Trang Dữ liệu: xuất lịch sử ra Excel; nhập/xuất danh sách tag của PLC bằng Excel (alarm ở trang Alarm).</summary>
 public sealed class DataViewModel : ObservableObject
 {
     private const string ExcelFilter = "Excel (*.xlsx)|*.xlsx";
@@ -83,10 +83,10 @@ public sealed class DataViewModel : ObservableObject
         if (!_main.Demand(Permissions.ExportExcel, "xuất Excel")) return;
         var device = CurrentConfig();
         if (device is null) return;
-        var path = AskSavePath($"Tag_Alarm_{device.Id}_{DateTime.Now:yyyyMMdd}.xlsx");
+        var path = AskSavePath($"Tag_{device.Id}_{DateTime.Now:yyyyMMdd}.xlsx");
         if (path is null) return;
         await Task.Run(() => ExcelService.ExportDevice(path, device));
-        Status = $"Đã xuất {device.Tags.Count} tag, {device.Alarms.Count} alarm của {device.Name} → {path}";
+        Status = $"Đã xuất {device.Tags.Count} tag của {device.Name} → {path}";
     }
 
     private async Task ImportDeviceAsync()
@@ -94,13 +94,12 @@ public sealed class DataViewModel : ObservableObject
         if (!_main.Demand(Permissions.EditTags, "nhập danh sách tag")) return;
         var current = CurrentConfig();
         if (current is null) return;
-        var dlg = new OpenFileDialog { Filter = ExcelFilter, Title = $"Chọn file tag + alarm cho {current.Name}" };
+        var dlg = new OpenFileDialog { Filter = ExcelFilter, Title = $"Chọn file tag cho {current.Name}" };
         if (dlg.ShowDialog() != true) return;
 
         var result = await Task.Run(() => ExcelService.ImportDevice(dlg.FileName));
         var updated = current.Clone();
         updated.Tags = result.Tags;
-        updated.Alarms = result.Alarms;
         var errors = result.Errors.Concat(DeviceValidator.Validate(updated)).ToList();
         if (errors.Count > 0)
         {
@@ -113,8 +112,7 @@ public sealed class DataViewModel : ObservableObject
         }
 
         var confirm = MessageBox.Show(
-            $"{current.Name}: thay {current.Tags.Count} tag / {current.Alarms.Count} alarm hiện tại bằng " +
-            $"{updated.Tags.Count} tag / {updated.Alarms.Count} alarm từ file?\nÁp dụng ngay sau khi xác nhận.",
+            $"{current.Name}: thay {current.Tags.Count} tag hiện tại bằng {updated.Tags.Count} tag từ file?\nÁp dụng ngay sau khi xác nhận.",
             "Xác nhận nhập tag", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
 
@@ -122,8 +120,8 @@ public sealed class DataViewModel : ObservableObject
         await _main.Host.ApplyDevicesAsync(all);
         _main.BuildDevices();
         await _main.Host.Audit.LogAsync("Nhập tag từ Excel",
-            $"[{current.Name}] {updated.Tags.Count} tag, {updated.Alarms.Count} alarm từ {Path.GetFileName(dlg.FileName)}");
-        Status = $"Đã nhập và áp dụng {updated.Tags.Count} tag, {updated.Alarms.Count} alarm cho {current.Name}";
+            $"[{current.Name}] {updated.Tags.Count} tag từ {Path.GetFileName(dlg.FileName)}");
+        Status = $"Đã nhập và áp dụng {updated.Tags.Count} tag cho {current.Name}";
     }
 
     private DeviceConfig? CurrentConfig()

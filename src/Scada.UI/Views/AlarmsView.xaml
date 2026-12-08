@@ -22,60 +22,294 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="Chip" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Padding="12,6" CornerRadius="4" Background="{StaticResource Panel2Brush}"
+                                BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Badge" TargetType="Border">
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Padding" Value="9,1"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Background" Value="#3A3015"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsHeavy}" Value="True">
+                    <Setter Property="Background" Value="#4A1F22"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="BadgeText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#FBBF24"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsHeavy}" Value="True">
+                    <Setter Property="Foreground" Value="#F87171"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="GuideHead" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#7DB3FF"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style x:Key="GuideBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="AcceptsReturn" Value="True"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="VerticalContentAlignment" Value="Top"/>
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+        </Style>
     </UserControl.Resources>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Alarm" Style="{StaticResource PageTitle}"/>
+        <TabControl>
+            <!-- ===== ĐANG XẢY RA ===== -->
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Đang xảy ra"/>
+                        <Border Background="{StaticResource ErrorBrush}" CornerRadius="8" Padding="6,0" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActiveCount}" Value="0">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding ActiveCount}" Foreground="White" FontSize="12" FontWeight="Bold"/>
+                        </Border>
+                    </StackPanel>
+                </TabItem.Header>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,8">
+                        <Button Content="Xác nhận dòng chọn" Command="{Binding AckCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Xác nhận tất cả" Style="{StaticResource AccentButton}" Command="{Binding AckAllCommand}"/>
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding Current}" SelectedItem="{Binding Selected}" RowStyle="{StaticResource AlarmRow}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Bắt đầu" Binding="{Binding TimeOnText}" Width="170"/>
+                            <DataGridTextColumn Header="Mức độ" Binding="{Binding SeverityText}" Width="90"/>
+                            <DataGridTextColumn Header="PLC" Binding="{Binding Source}" Width="120"/>
+                            <DataGridTextColumn Header="Nội dung" Binding="{Binding Text}" Width="*"/>
+                            <DataGridTextColumn Header="Trạng thái" Binding="{Binding StateText}" Width="110"/>
+                            <DataGridTextColumn Header="Kết thúc" Binding="{Binding TimeOffText}" Width="90"/>
+                            <DataGridTextColumn Header="Xác nhận" Binding="{Binding AckText}" Width="170"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
 
-        <TextBlock Text="Alarm" Style="{StaticResource PageTitle}"/>
+            <!-- ===== LỊCH SỬ ===== -->
+            <TabItem Header="Lịch sử">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Từ ngày" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <DatePicker SelectedDate="{Binding From}" Width="140" VerticalContentAlignment="Center"/>
+                        <TextBlock Text="đến" VerticalAlignment="Center" Margin="12,0,8,0"/>
+                        <DatePicker SelectedDate="{Binding To}" Width="140" VerticalContentAlignment="Center"/>
+                        <Button Content="Tải lịch sử" Margin="12,0,0,0" Command="{Binding LoadHistoryCommand}"/>
+                        <TextBlock Text="{Binding HistoryStatus}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding History}" RowStyle="{StaticResource AlarmRow}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Bắt đầu" Binding="{Binding TimeOnText}" Width="170"/>
+                            <DataGridTextColumn Header="Mức độ" Binding="{Binding SeverityText}" Width="90"/>
+                            <DataGridTextColumn Header="PLC" Binding="{Binding Source}" Width="120"/>
+                            <DataGridTextColumn Header="Nội dung" Binding="{Binding Text}" Width="*"/>
+                            <DataGridTextColumn Header="Kết thúc" Binding="{Binding TimeOffText}" Width="90"/>
+                            <DataGridTextColumn Header="Thời gian" Binding="{Binding DurationText}" Width="90"/>
+                            <DataGridTextColumn Header="Xác nhận" Binding="{Binding AckText}" Width="170"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
 
-        <DockPanel Grid.Row="1" Margin="0,0,0,8">
-            <TextBlock Text="Alarm hiện tại (đang xảy ra hoặc chờ xác nhận)" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Xác nhận dòng chọn" Command="{Binding AckCommand}" Margin="0,0,8,0"/>
-                <Button Content="Xác nhận tất cả" Style="{StaticResource AccentButton}" Command="{Binding AckAllCommand}"/>
-            </StackPanel>
-        </DockPanel>
+            <!-- ===== DANH SÁCH ALARM ===== -->
+            <TabItem Header="Danh sách Alarm" DataContext="{Binding Catalog}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Button Content="Xuất Excel" Command="{Binding ExportCommand}" Margin="0,0,8,0"/>
+                            <Button Content="Nhập Excel…" Style="{StaticResource AccentButton}" Command="{Binding ImportCommand}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Trạm" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource SubTextBrush}"/>
+                            <ComboBox Width="230" ItemsSource="{Binding Stations}" SelectedItem="{Binding Station}" DisplayMemberPath="DisplayName"/>
+                            <TextBox Width="230" Margin="10,0,10,0" VerticalContentAlignment="Center"
+                                     Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ToolTip="Tìm mã, nội dung"/>
+                            <RadioButton Style="{StaticResource Chip}" GroupName="Sev" Content="Tất cả" IsChecked="{Binding FilterAll, Mode=OneWay}"
+                                         Command="{Binding SetFilterCommand}" CommandParameter="Tất cả"/>
+                            <RadioButton Style="{StaticResource Chip}" GroupName="Sev" Content="Heavy" IsChecked="{Binding FilterHeavy, Mode=OneWay}"
+                                         Command="{Binding SetFilterCommand}" CommandParameter="Heavy"/>
+                            <RadioButton Style="{StaticResource Chip}" GroupName="Sev" Content="Light" IsChecked="{Binding FilterLight, Mode=OneWay}"
+                                         Command="{Binding SetFilterCommand}" CommandParameter="Light"/>
+                        </StackPanel>
+                    </DockPanel>
 
-        <DataGrid Grid.Row="2" ItemsSource="{Binding Current}" SelectedItem="{Binding Selected}" RowStyle="{StaticResource AlarmRow}">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Bắt đầu" Binding="{Binding TimeOnText}" Width="170"/>
-                <DataGridTextColumn Header="Mức độ" Binding="{Binding SeverityText}" Width="90"/>
-                <DataGridTextColumn Header="PLC" Binding="{Binding Source}" Width="120"/>
-                <DataGridTextColumn Header="Nội dung" Binding="{Binding Text}" Width="*"/>
-                <DataGridTextColumn Header="Trạng thái" Binding="{Binding StateText}" Width="110"/>
-                <DataGridTextColumn Header="Kết thúc" Binding="{Binding TimeOffText}" Width="90"/>
-                <DataGridTextColumn Header="Xác nhận" Binding="{Binding AckText}" Width="170"/>
-            </DataGrid.Columns>
-        </DataGrid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="440"/>
+                        </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.Row="3" Text="Lịch sử alarm" Style="{StaticResource SectionTitle}"/>
-        <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,0,0,8">
-            <TextBlock Text="Từ ngày" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <DatePicker SelectedDate="{Binding From}" Width="140" VerticalContentAlignment="Center"/>
-            <TextBlock Text="đến" VerticalAlignment="Center" Margin="12,0,8,0"/>
-            <DatePicker SelectedDate="{Binding To}" Width="140" VerticalContentAlignment="Center"/>
-            <Button Content="Tải lịch sử" Margin="12,0,0,0" Command="{Binding LoadHistoryCommand}"/>
-            <TextBlock Text="{Binding HistoryStatus}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"/>
-        </StackPanel>
+                        <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" IsReadOnly="True" SelectionMode="Single" RowHeight="34">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Mã alarm" Binding="{Binding Code}" Width="110" FontFamily="Consolas" FontWeight="Bold"/>
+                                <DataGridTextColumn Header="Địa chỉ" Binding="{Binding Address}" Width="100" FontFamily="Consolas"/>
+                                <DataGridTemplateColumn Header="Nội dung" Width="*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Text}"/>
+                                                <TextBlock Text="  ● đang xảy ra" Foreground="#F87171" FontSize="12" VerticalAlignment="Center"
+                                                           Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Mức độ" Width="90">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding SeverityText}" Style="{StaticResource BadgeText}"/></Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Hướng dẫn" Width="100">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding GuideText}" VerticalAlignment="Center" FontSize="12">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource IdleBrush}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasGuide}" Value="True">
+                                                                <Setter Property="Foreground" Value="#4ADE80"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
 
-        <DataGrid Grid.Row="5" ItemsSource="{Binding History}" RowStyle="{StaticResource AlarmRow}">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Bắt đầu" Binding="{Binding TimeOnText}" Width="170"/>
-                <DataGridTextColumn Header="Mức độ" Binding="{Binding SeverityText}" Width="90"/>
-                <DataGridTextColumn Header="PLC" Binding="{Binding Source}" Width="120"/>
-                <DataGridTextColumn Header="Nội dung" Binding="{Binding Text}" Width="*"/>
-                <DataGridTextColumn Header="Kết thúc" Binding="{Binding TimeOffText}" Width="90"/>
-                <DataGridTextColumn Header="Thời gian" Binding="{Binding DurationText}" Width="90"/>
-                <DataGridTextColumn Header="Xác nhận" Binding="{Binding AckText}" Width="170"/>
-            </DataGrid.Columns>
-        </DataGrid>
-    </Grid>
+                        <!-- Khung hướng dẫn xử lý -->
+                        <Border Grid.Column="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="8"
+                                Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Padding="18,14" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+                                    <StackPanel>
+                                        <DockPanel DataContext="{Binding Selected}">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Address}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Margin="0,0,10,0"/>
+                                                <Border Style="{StaticResource Badge}"><TextBlock Text="{Binding SeverityText}" Style="{StaticResource BadgeText}"/></Border>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Selected.Text}" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0">
+                                            <Run Text="{Binding StationLabel, Mode=OneWay}"/>
+                                            <Run Text="{Binding SelectedStateText, Mode=OneWay}" Foreground="#F87171"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Chân khung: xem -->
+                                <DockPanel DockPanel.Dock="Bottom" Margin="18,10" Visibility="{Binding IsViewing, Converter={StaticResource BoolToVis}}">
+                                    <Button DockPanel.Dock="Right" Content="{Binding EditButtonText}" Command="{Binding EditCommand}"
+                                            Visibility="{Binding CanEditGuide, Converter={StaticResource BoolToVis}}"/>
+                                    <TextBlock Text="{Binding EditedText}" FontSize="12" Foreground="{StaticResource IdleBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                </DockPanel>
+                                <!-- Chân khung: sửa -->
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="18,10"
+                                            Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}">
+                                    <Button Content="Hủy thay đổi" Command="{Binding CancelCommand}" Margin="0,0,8,0"/>
+                                    <Button Content="Lưu" Style="{StaticResource AccentButton}" MinWidth="80" Command="{Binding SaveCommand}"/>
+                                </StackPanel>
+
+                                <Grid>
+                                    <!-- Xem -->
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14" Visibility="{Binding IsViewing, Converter={StaticResource BoolToVis}}">
+                                        <StackPanel>
+                                            <StackPanel Visibility="{Binding HasCauses, Converter={StaticResource BoolToVis}}" Margin="0,0,0,14">
+                                                <TextBlock Text="NGUYÊN NHÂN CÓ THỂ" Style="{StaticResource GuideHead}"/>
+                                                <ItemsControl ItemsSource="{Binding Causes}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <DockPanel Margin="0,0,0,6">
+                                                                <TextBlock Text="•" Foreground="{StaticResource SubTextBrush}" Margin="0,0,8,0"/>
+                                                                <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                            <StackPanel Visibility="{Binding HasSteps, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="CÁC BƯỚC XỬ LÝ" Style="{StaticResource GuideHead}"/>
+                                                <ItemsControl ItemsSource="{Binding Steps}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <DockPanel Margin="0,0,0,10">
+                                                                <Border Width="24" Height="24" CornerRadius="12" Background="{StaticResource SelectBrush}" Margin="0,0,10,0" VerticalAlignment="Top">
+                                                                    <TextBlock Text="{Binding No}" Foreground="#7DB3FF" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                    <Border Margin="18,14" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="6"
+                                            Visibility="{Binding ShowNoGuide, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="Chưa có hướng dẫn." Foreground="{StaticResource IdleBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+
+                                    <!-- Sửa -->
+                                    <Grid Margin="18,14" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="110"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Text="NGUYÊN NHÂN CÓ THỂ" Style="{StaticResource GuideHead}"/>
+                                        <TextBox Grid.Row="1" Style="{StaticResource GuideBox}" Text="{Binding CausesText, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Grid.Row="2" Text="CÁC BƯỚC XỬ LÝ" Style="{StaticResource GuideHead}" Margin="0,14,0,8"/>
+                                        <TextBox Grid.Row="3" Style="{StaticResource GuideBox}" Text="{Binding StepsText, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </Grid>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
 </UserControl>

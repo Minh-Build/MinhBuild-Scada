@@ -9,7 +9,7 @@ using Scada.Core.Tags;
 
 namespace Scada.Data;
 
-public sealed record DeviceImportResult(List<TagDefinition> Tags, List<AlarmDefinition> Alarms, List<string> Errors);
+public sealed record DeviceImportResult(List<TagDefinition> Tags, List<string> Errors);
 
 /// <summary>Nhập/xuất Excel (.xlsx) bằng ClosedXML. Không cần cài Microsoft Excel.</summary>
 public static class ExcelService
@@ -22,9 +22,7 @@ public static class ExcelService
         "Dashboard", "Log", "Min", "Max", "WriteLevel", "ButtonMode", "Chars", "Address",
     ];
 
-    private static readonly string[] AlarmColumns = ["No", "Text", "Severity", "Address"];
-
-    // ---------------- Danh sách tag + alarm của 1 PLC ----------------
+    // ---------------- Danh sách tag của 1 PLC (alarm: AlarmListExcel ở trang Alarm) ----------------
 
     public static void ExportDevice(string path, DeviceConfig device)
     {
@@ -62,20 +60,6 @@ public static class ExcelService
         }
         ws.Columns().AdjustToContents();
 
-        var wa = wb.Worksheets.Add("Alarms");
-        WriteHeader(wa, AlarmColumns);
-        row = 2;
-        PlcAddress.TryParse(device.Alarm.Start, out var alarmStart);
-        foreach (var a in device.Alarms.OrderBy(a => a.No))
-        {
-            wa.Cell(row, 1).Value = a.No;
-            wa.Cell(row, 2).Value = a.Text;
-            wa.Cell(row, 3).Value = a.Severity.ToString();
-            wa.Cell(row, 4).Value = RangeMath.AlarmAddress(alarmStart, a.No);
-            row++;
-        }
-        wa.Columns().AdjustToContents();
-
         var help = wb.Worksheets.Add("HuongDan");
         string[] lines =
         [
@@ -90,7 +74,6 @@ public static class ExcelService
             "Min / Max: giới hạn khi ghi (dải Ghi Word), trống = không giới hạn",
             "WriteLevel: Operator / Engineer / Admin. ButtonMode: Pulse (nhấn nhả) / Toggle (bật tắt)",
             "Cột Address chỉ để xem, không cần nhập",
-            "Sheet Alarms: No (số alarm, từ 0), Text (nội dung, bắt buộc), Severity: Info / Warning / Error",
         ];
         for (int i = 0; i < lines.Length; i++) help.Cell(i + 1, 1).Value = lines[i];
         help.Column(1).Width = 100;
@@ -101,16 +84,12 @@ public static class ExcelService
     public static DeviceImportResult ImportDevice(string path)
     {
         var tags = new List<TagDefinition>();
-        var alarms = new List<AlarmDefinition>();
         var errors = new List<string>();
 
         using var wb = new XLWorkbook(path);
         if (wb.Worksheets.TryGetWorksheet("Tags", out var ws)) ImportTags(ws, tags, errors);
         else errors.Add("Không có sheet 'Tags'");
-        if (wb.Worksheets.TryGetWorksheet("Alarms", out var wa)) ImportAlarms(wa, alarms, errors);
-        else errors.Add("Không có sheet 'Alarms'");
-
-        return new DeviceImportResult(tags, alarms, errors);
+        return new DeviceImportResult(tags, errors);
     }
 
     private static void ImportTags(IXLWorksheet ws, List<TagDefinition> tags, List<string> errors)
@@ -171,32 +150,6 @@ public static class ExcelService
                 ShowOnDashboard = ParseBool(Text(r, "Dashboard")), LogHistory = ParseBool(Text(r, "Log")),
                 Min = min, Max = max, WriteLevel = level, ButtonMode = mode, Chars = chars,
             });
-        }
-    }
-
-    private static void ImportAlarms(IXLWorksheet ws, List<AlarmDefinition> alarms, List<string> errors)
-    {
-        var columns = ReadHeader(ws);
-        if (!columns.ContainsKey("No") || !columns.ContainsKey("Text"))
-        {
-            errors.Add("Sheet Alarms: dòng 1 phải có cột 'No', 'Text'");
-            return;
-        }
-        string Text(IXLRow r, string column) => columns.TryGetValue(column, out var c) ? r.Cell(c).GetString().Trim() : "";
-
-        int lastRow = ws.LastRowUsed()?.RowNumber() ?? 1;
-        for (int rowNo = 2; rowNo <= lastRow; rowNo++)
-        {
-            var r = ws.Row(rowNo);
-            var noText = Text(r, "No");
-            var text = Text(r, "Text");
-            if (noText.Length == 0 && text.Length == 0) continue;
-            string where = $"Alarms dòng {rowNo}";
-            if (!int.TryParse(noText, out int no)) { errors.Add($"{where}: No '{noText}' không phải số"); continue; }
-            var severity = AlarmSeverity.Error;
-            if (Text(r, "Severity") is { Length: > 0 } sv && !Enum.TryParse(sv, true, out severity))
-            { errors.Add($"{where}: Severity '{sv}' không hợp lệ"); continue; }
-            alarms.Add(new AlarmDefinition { No = no, Text = text, Severity = severity });
         }
     }
 

@@ -107,6 +107,13 @@ tools/             build.bat, run.bat, publish.bat, git_commit.bat
 - Kiểm tra kết nối: MitsubishiMcPlc.ReadCpuTypeAsync (SLMP 0101) + đọc 1 word dải Đọc Word. Chỉ đọc.
 - Motion CPU (R32MTCPU) không hỗ trợ SLMP: SCADA luôn nối Ethernet R02CPU.
 
+## Trang Alarm (từ v0.7, bản vẽ đã duyệt)
+- 3 tab: Đang xảy ra · Lịch sử · Danh sách Alarm. Danh sách Alarm không còn ở Cài đặt.
+- AlarmDefinition: Code (người dùng đặt, không trùng trong trạm), No (bit), Text, Severity (Error=Heavy, Warning=Light), Causes, Steps, GuideEdited*.
+- Mã/Bit/Nội dung/Mức độ chỉ đổi qua Excel (AlarmListExcel + AlarmImportPlanner). Excel KHÔNG có địa chỉ PLC.
+- Hướng dẫn xử lý (chữ) sửa trực tiếp được — quyền Permissions.EditAlarms; lưu bằng AppHost.SaveDevicesAsync (không restart truyền thông).
+- Lần thay đổi sau cùng được giữ; nhập Excel tính từ lúc nhấn nhập. Không có xử lý xung đột riêng.
+
 ## Đa ngôn ngữ (từ v0.4)
 - Chuỗi trong `Scada.UI/Resources/Lang/{vi,en,ko}.xaml`. XAML: `{DynamicResource Khóa}`, code: `Loc.T("Khóa")`.
 - Thêm chuỗi mới: thêm đủ 3 file. Chuỗi không bắt đầu bằng dấu `{`.

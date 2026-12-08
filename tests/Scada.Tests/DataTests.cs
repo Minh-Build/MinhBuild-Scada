@@ -31,7 +31,6 @@ public sealed class DataTests : IDisposable
         var result = ExcelService.ImportDevice(path);
         Assert.Empty(result.Errors);
         Assert.Equal(device.Tags.Count, result.Tags.Count);
-        Assert.Equal(device.Alarms.Count, result.Alarms.Count);
 
         var model = result.Tags.Single(t => t.Name == "Model");
         Assert.Equal(RangeKind.ReadWord, model.Range);
@@ -41,11 +40,9 @@ public sealed class DataTests : IDisposable
         Assert.Equal(TagDataType.Int32, result.Tags.Single(t => t.Name == "CountIn").DataType);
         Assert.Equal(Scada.Core.Security.UserLevel.Engineer, result.Tags.Single(t => t.Name == "BtnResetCount").WriteLevel);
         Assert.Equal(ButtonMode.Toggle, result.Tags.Single(t => t.Name == "AutoSelect").ButtonMode);
-        Assert.Equal(AlarmSeverity.Warning, result.Alarms.Single(a => a.No == 1).Severity);
 
         var copy = device.Clone();
         copy.Tags = result.Tags;
-        copy.Alarms = result.Alarms;
         Assert.Empty(DeviceValidator.Validate(copy));
     }
 

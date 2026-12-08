@@ -455,53 +455,6 @@
                 </Grid>
             </TabItem>
 
-            <!-- ===== DANH SÁCH ALARM ===== -->
-            <TabItem Header="Danh sách Alarm">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="PLC:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <ComboBox Width="220" ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}" DisplayMemberPath="Name"/>
-                        <TextBlock Text="{Binding AlarmSummary}" Style="{StaticResource Hint}"/>
-                    </StackPanel>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                        <Button Content="+ Thêm alarm" Command="{Binding AddAlarmCommand}" Margin="0,0,8,0"/>
-                        <Button Content="Xóa alarm đang chọn" Command="{Binding RemoveAlarmCommand}"/>
-                        <TextBlock Style="{StaticResource Hint}"
-                                   Text="Nhập Số (vị trí trong dải Alarm) và Nội dung. Không cho phép để trống nội dung (dòng đỏ)."/>
-                    </StackPanel>
-                    <DataGrid ItemsSource="{Binding AlarmRows}" SelectedItem="{Binding SelectedAlarm}" IsReadOnly="{Binding IsReadOnly}"
-                              CellEditEnding="OnCellEditEnding" RowHeight="36">
-                        <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsEmpty}" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource ErrorRowBrush}"/>
-                                        <Setter Property="ToolTip" Value="Chưa có nội dung alarm"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </DataGrid.RowStyle>
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Số" Binding="{Binding No}" Width="70" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTextColumn Header="Địa chỉ" Binding="{Binding Address, Mode=OneWay}" Width="110" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Nội dung alarm" Binding="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Width="*" EditingElementStyle="{StaticResource EditCell}"/>
-                            <DataGridTemplateColumn Header="Mức độ" Width="140">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Severity}" VerticalAlignment="Center"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                                <DataGridTemplateColumn.CellEditingTemplate>
-                                    <DataTemplate>
-                                        <ComboBox MinHeight="0" SelectedItem="{Binding Severity, UpdateSourceTrigger=PropertyChanged}"
-                                                  ItemsSource="{Binding DataContext.Severities, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellEditingTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
-            </TabItem>
 
             <!-- ===== CHUNG ===== -->
             <TabItem Header="Chung">
@@ -545,7 +498,7 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Text="File cấu hình (thư mục config cạnh file exe)" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                                <TextBlock Style="{StaticResource Caption}" Text="appsettings.json – cài đặt chung · plcs.json – PLC, dải, tag, alarm · users.json – tài khoản · backup\ – bản sao lưu mỗi lần lưu"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="appsettings.json – cài đặt chung · plcs.json – PLC, dải, tag, alarm, hướng dẫn xử lý · users.json – tài khoản · backup\ – bản sao lưu mỗi lần lưu"/>
                                 <Button Content="Mở thư mục cấu hình" Command="{Binding OpenConfigFolderCommand}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
                             </StackPanel>
                         </Border>

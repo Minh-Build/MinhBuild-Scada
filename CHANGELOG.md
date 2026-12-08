@@ -1,5 +1,21 @@
 # Nhật ký thay đổi
 
+## 0.7.0 - 2026-12-08
+**Trang Alarm mới (theo bản vẽ đã duyệt): 3 tab Đang xảy ra · Lịch sử · Danh sách Alarm.**
+- Danh sách Alarm chuyển từ Cài đặt sang trang Alarm (bỏ tab "Danh sách Alarm" ở Cài đặt).
+  Bảng chỉ xem: Mã alarm · Địa chỉ · Nội dung (● đang xảy ra) · Mức độ (Heavy / Light) · Hướng dẫn (số bước).
+  Lọc theo trạm, tìm mã/nội dung, lọc Heavy/Light.
+- Bấm một alarm: khung phải hiện Nguyên nhân có thể + Các bước xử lý (đánh số) và "Sửa lần cuối".
+- Kỹ thuật trở lên: nút Sửa / Thêm hướng dẫn, sửa trực tiếp (mỗi dòng một ý), Lưu / Hủy thay đổi. Đổi alarm, đổi trạm
+  hoặc rời trang khi chưa lưu = tự hủy. Lưu hướng dẫn không khởi động lại truyền thông; có sao lưu + nhật ký.
+- Xuất / Nhập Excel danh sách Alarm của từng trạm: cột Mã, Bit, Nội dung, Mức độ, Nguyên nhân, Cách xử lý —
+  không có địa chỉ PLC (địa chỉ = dải Alarm ở Truyền thông + Bit). Ô B1 ghi mã trạm; file trạm khác bị từ chối.
+- Nhập Excel (Kỹ thuật trở lên): hộp xem trước Thêm / Sửa / Xóa / Lỗi; alarm nhận theo Mã (alarm cũ chưa có mã nhận theo Bit);
+  lỗi: thiếu mã, mã trùng, bit ngoài dải / trùng, thiếu nội dung, mức độ sai — còn lỗi thì không cho áp dụng.
+  Lần thay đổi sau cùng được giữ (nhập Excel tính từ lúc nhấn nhập). Áp dụng: sao lưu plcs.json + nhật ký.
+- Mức độ hiển thị Heavy / Light ở mọi nơi (Error = Heavy, Warning = Light).
+- Trang Dữ liệu: Excel tag không còn sheet Alarms (danh sách Alarm ở trang Alarm).
+
 ## 0.6.1 - 2026-12-08
 - Cài đặt → Truyền thông: gõ địa chỉ đầu / số điểm là địa chỉ cuối đổi ngay (không cần rời ô); địa chỉ đầu tự viết hoa.
   Chu kỳ và vị trí heartbeat cũng cập nhật ngay. Chỉ áp dụng khi bấm Lưu và áp dụng.

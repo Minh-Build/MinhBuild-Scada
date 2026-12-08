@@ -29,14 +29,72 @@ public sealed class DataRange
     public DataRange Clone() => (DataRange)MemberwiseClone();
 }
 
-/// <summary>Định nghĩa một alarm: chỉ cần số thứ tự trong dải Alarm và nội dung.</summary>
+/// <summary>
+/// Định nghĩa một alarm: mã do người dùng đặt, số thứ tự (bit) trong dải Alarm, nội dung, mức độ và hướng dẫn xử lý.
+/// Địa chỉ PLC không lưu ở đây: tính từ dải Alarm (Cài đặt → Truyền thông) + No.
+/// </summary>
 public sealed class AlarmDefinition
 {
+    /// <summary>Mã alarm do người dùng đặt trong Excel, ví dụ "ES-001". Không trùng trong một trạm.</summary>
+    public string Code { get; set; } = "";
     public int No { get; set; }
     public string Text { get; set; } = "";
+
+    /// <summary>Error = Heavy, Warning = Light.</summary>
     public AlarmSeverity Severity { get; set; } = AlarmSeverity.Error;
 
-    public AlarmDefinition Clone() => (AlarmDefinition)MemberwiseClone();
+    /// <summary>Nguyên nhân có thể (mỗi phần tử một ý).</summary>
+    public List<string> Causes { get; set; } = [];
+
+    /// <summary>Các bước xử lý theo thứ tự.</summary>
+    public List<string> Steps { get; set; } = [];
+
+    /// <summary>Lần sửa hướng dẫn gần nhất: người, thời điểm, cách sửa ("Excel" / "SCADA").</summary>
+    public string GuideEditedBy { get; set; } = "";
+    public DateTime? GuideEditedAt { get; set; }
+    public string GuideEditedVia { get; set; } = "";
+
+    [JsonIgnore] public bool HasGuide => Steps.Count > 0 || Causes.Count > 0;
+
+    public AlarmDefinition Clone()
+    {
+        var copy = (AlarmDefinition)MemberwiseClone();
+        copy.Causes = [.. Causes];
+        copy.Steps = [.. Steps];
+        return copy;
+    }
+
+    /// <summary>Hướng dẫn giống nhau (so sánh từng dòng).</summary>
+    public bool SameGuide(AlarmDefinition other) => Causes.SequenceEqual(other.Causes) && Steps.SequenceEqual(other.Steps);
+
+    /// <summary>Heavy (Error) hoặc Light (Warning, Info).</summary>
+    public static string SeverityName(AlarmSeverity severity) => severity == AlarmSeverity.Error ? "Heavy" : "Light";
+
+    /// <summary>Đọc "Heavy"/"Light" (chấp nhận cả Error/Warning/Info cũ).</summary>
+    public static bool TryParseSeverity(string text, out AlarmSeverity severity)
+    {
+        switch (text.Trim().ToUpperInvariant())
+        {
+            case "HEAVY": case "ERROR": severity = AlarmSeverity.Error; return true;
+            case "LIGHT": case "WARNING": case "INFO": severity = AlarmSeverity.Warning; return true;
+            default: severity = AlarmSeverity.Error; return false;
+        }
+    }
+
+    /// <summary>Tách nội dung ô nhiều dòng thành danh sách, bỏ dòng trống và số thứ tự đầu dòng ("1." "2)" "-" "•").</summary>
+    public static List<string> SplitLines(string? text) =>
+        (text ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Split('\n')
+            .Select(CleanLine).Where(l => l.Length > 0).ToList();
+
+    private static string CleanLine(string line)
+    {
+        var l = line.Trim();
+        int i = 0;
+        while (i < l.Length && char.IsDigit(l[i])) i++;
+        if (i > 0 && i < l.Length && (l[i] == '.' || l[i] == ')')) l = l[(i + 1)..].TrimStart();
+        else if (l.StartsWith('-') || l.StartsWith('•') || l.StartsWith('*')) l = l[1..].TrimStart();
+        return l;
+    }
 }
 
 /// <summary>Cấu hình một PLC: kết nối, các dải dữ liệu, tag và alarm. Lưu trong config/plcs.json.</summary>

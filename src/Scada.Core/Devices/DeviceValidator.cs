@@ -152,9 +152,11 @@ public static class DeviceValidator
 
         // ----- Alarm -----
         var numbers = new HashSet<int>();
+        var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var a in d.Alarms)
         {
             if (!numbers.Add(a.No)) errors.Add($"Alarm số {a.No} bị trùng");
+            if (!string.IsNullOrWhiteSpace(a.Code) && !codes.Add(a.Code.Trim())) errors.Add($"Mã alarm '{a.Code}' bị trùng");
             if (a.No < 0 || a.No >= d.Alarm.Length) errors.Add($"Alarm số {a.No} nằm ngoài dải Alarm (0 – {d.Alarm.Length - 1})");
             if (string.IsNullOrWhiteSpace(a.Text)) errors.Add($"Alarm số {a.No} chưa có nội dung");
         }

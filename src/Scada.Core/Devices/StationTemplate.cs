@@ -72,12 +72,12 @@ public static class StationTemplate
         ],
         Alarms =
         [
-            new() { No = 0, Text = "Dừng khẩn cấp", Severity = AlarmSeverity.Error },
-            new() { No = 1, Text = "Áp suất khí thấp", Severity = AlarmSeverity.Warning },
-            new() { No = 2, Text = "Cửa an toàn mở", Severity = AlarmSeverity.Error },
-            new() { No = 3, Text = "Lỗi servo", Severity = AlarmSeverity.Error },
-            new() { No = 4, Text = "Sắp hết vật liệu", Severity = AlarmSeverity.Warning },
-            new() { No = 15, Text = "PLC không nhận được heartbeat từ SCADA", Severity = AlarmSeverity.Warning },
+            new() { Code = "ES-001", No = 0, Text = "Dừng khẩn cấp", Severity = AlarmSeverity.Error },
+            new() { Code = "AIR-01", No = 1, Text = "Áp suất khí thấp", Severity = AlarmSeverity.Warning },
+            new() { Code = "DR-01", No = 2, Text = "Cửa an toàn mở", Severity = AlarmSeverity.Error },
+            new() { Code = "SV-01", No = 3, Text = "Lỗi servo", Severity = AlarmSeverity.Error },
+            new() { Code = "MAT-01", No = 4, Text = "Sắp hết vật liệu", Severity = AlarmSeverity.Warning },
+            new() { Code = "COM-01", No = 15, Text = "PLC không nhận được heartbeat từ SCADA", Severity = AlarmSeverity.Warning },
         ],
     };
 

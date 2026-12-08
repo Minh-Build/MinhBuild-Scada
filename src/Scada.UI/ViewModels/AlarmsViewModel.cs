@@ -23,15 +23,10 @@ public sealed class AlarmItem(AlarmRecord record)
     public bool IsActive => Record.IsActive;
     public string StateText => Record.IsActive ? "Đang xảy ra" : "Đã hết";
 
-    public static string SeverityName(AlarmSeverity severity) => severity switch
-    {
-        AlarmSeverity.Error => "Lỗi",
-        AlarmSeverity.Warning => "Cảnh báo",
-        _ => "Thông tin",
-    };
+    public static string SeverityName(AlarmSeverity severity) => Scada.Core.Devices.AlarmDefinition.SeverityName(severity);
 }
 
-/// <summary>Trang Alarm: alarm hiện tại của mọi PLC + tra cứu lịch sử.</summary>
+/// <summary>Trang Alarm: Đang xảy ra, Lịch sử, Danh sách Alarm.</summary>
 public sealed class AlarmsViewModel : ObservableObject
 {
     private readonly MainViewModel _main;
@@ -43,12 +38,15 @@ public sealed class AlarmsViewModel : ObservableObject
     public AlarmsViewModel(MainViewModel main)
     {
         _main = main;
+        Catalog = new AlarmCatalogViewModel(main);
         AckCommand = new RelayCommand(Ack);
         AckAllCommand = new RelayCommand(() => _main.AckAllCommand.Execute(null));
         LoadHistoryCommand = new AsyncRelayCommand(LoadHistoryAsync);
     }
 
+    public AlarmCatalogViewModel Catalog { get; }
     public ObservableCollection<AlarmItem> Current { get; } = [];
+    public int ActiveCount => Current.Count(a => a.IsActive);
     public ObservableCollection<AlarmItem> History { get; } = [];
     public RelayCommand AckCommand { get; }
     public RelayCommand AckAllCommand { get; }
@@ -65,6 +63,8 @@ public sealed class AlarmsViewModel : ObservableObject
         Current.Clear();
         foreach (var a in _main.Host.AlarmService.GetCurrent()) Current.Add(new AlarmItem(a));
         Selected = Current.FirstOrDefault(a => a.Id == selectedId);
+        OnPropertyChanged(nameof(ActiveCount));
+        Catalog.RefreshActive();
     }
 
     private void Ack()
