@@ -63,6 +63,7 @@ public sealed class AppHost
         Directory.CreateDirectory(ConfigDir);
         var options = JsonFile.Load<ScadaOptions>(SettingsPath);
         if (!File.Exists(SettingsPath)) JsonFile.Save(SettingsPath, options);
+        options.ApplyLevelNames();
 
         // 2. Log
         var logSink = new InMemoryLogSink();
@@ -97,6 +98,9 @@ public sealed class AppHost
         // 4. Lịch sử, tài khoản
         var store = new SqliteHistoryStore(Path.Combine(Resolve(options.DataFolder), "history.db"));
         await store.InitializeAsync();
+        // Alarm còn mở từ lần chạy trước (tắt máy / mất điện khi alarm đang xảy ra): đóng tại thời điểm khởi động.
+        int closed = await store.CloseOpenAlarmsAsync(DateTime.Now);
+        if (closed > 0) Log.Information("Đóng {Count} alarm còn mở từ lần chạy trước", closed);
         await store.DeleteOlderThanAsync(DateTime.Now.AddDays(-Math.Max(1, options.DataRetentionDays)));
         var users = new UserService(UsersPath, options.DefaultLevel);
 
@@ -177,6 +181,9 @@ public sealed class AppHost
         if (_recorder is not null) await _recorder.DisposeAsync().ConfigureAwait(false);
         await Devices.StopAsync().ConfigureAwait(false);
         await Devices.DisposeAsync().ConfigureAwait(false);
+        // Alarm đang xảy ra lúc tắt: ghi thời gian kết thúc = lúc tắt SCADA.
+        try { await HistoryStore.CloseOpenAlarmsAsync(DateTime.Now).ConfigureAwait(false); }
+        catch (Exception ex) { Log.Error(ex, "Lỗi đóng alarm khi tắt"); }
         Log.Information("===== Đã tắt phần mềm =====");
     }
 

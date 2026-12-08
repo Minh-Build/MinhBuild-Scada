@@ -18,7 +18,7 @@ public sealed class UserRow(UserAccount user)
     public string StateText => !User.Enabled ? "Đã khóa" : User.MustChangePassword ? "Chờ đổi mật khẩu" : "Hoạt động";
 }
 
-/// <summary>Trang Tài khoản &amp; Nhật ký: quản lý người dùng (Quản trị), xem nhật ký thao tác (Kỹ thuật).</summary>
+/// <summary>Trang Tài khoản &amp; Nhật ký: quản lý người dùng (Cấp 1), xem nhật ký thao tác (Cấp 2).</summary>
 public sealed class AccountsViewModel : ObservableObject
 {
     private readonly MainViewModel _main;
@@ -46,9 +46,11 @@ public sealed class AccountsViewModel : ObservableObject
     public ObservableCollection<UserRow> Users { get; } = [];
     public ObservableCollection<AuditEntry> Audit { get; } = [];
 
-    public IReadOnlyList<Option<UserLevel>> Levels { get; } =
+    public IReadOnlyList<Option<UserLevel>> Levels =>
     [
-        new(UserLevel.Operator, "Vận hành"), new(UserLevel.Engineer, "Kỹ thuật"), new(UserLevel.Admin, "Quản trị"),
+        new(UserLevel.Admin, Permissions.LevelName(UserLevel.Admin)),
+        new(UserLevel.Engineer, Permissions.LevelName(UserLevel.Engineer)),
+        new(UserLevel.Operator, Permissions.LevelName(UserLevel.Operator)),
     ];
 
     public RelayCommand NewUserCommand { get; }
@@ -97,6 +99,7 @@ public sealed class AccountsViewModel : ObservableObject
     public void OnSessionChanged()
     {
         OnPropertyChanged(nameof(CanManage));
+        OnPropertyChanged(nameof(Levels));
         NewUserCommand.NotifyCanExecuteChanged();
         DeleteUserCommand.NotifyCanExecuteChanged();
         LoadUsers();
@@ -176,7 +179,7 @@ public sealed class AccountsViewModel : ObservableObject
             _lastAudit = (await _main.Host.HistoryStore.GetAuditAsync(From.Date, To.Date.AddDays(1))).ToList();
             Audit.Clear();
             foreach (var e in _lastAudit) Audit.Add(e);
-            AuditStatus = $"{_lastAudit.Count} thao tác từ {From:dd/MM/yyyy} đến {To:dd/MM/yyyy}";
+            AuditStatus = $"{_lastAudit.Count} thao tác từ {From:dd'/'MM'/'yyyy} đến {To:dd'/'MM'/'yyyy}";
         }
         catch (Exception ex)
         {

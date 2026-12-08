@@ -47,7 +47,7 @@
                     </Grid.ColumnDefinitions>
                     <Border Grid.ColumnSpan="2" Style="{StaticResource InfoBox}" VerticalAlignment="Top"
                             Visibility="{Binding CanManage, Converter={StaticResource InvBoolToVis}}">
-                        <TextBlock Text="Cần đăng nhập quyền Quản trị để quản lý tài khoản."/>
+                        <TextBlock Text="Cần đăng nhập quyền Cấp 1 để quản lý tài khoản."/>
                     </Border>
 
                     <DockPanel Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}">

@@ -59,7 +59,7 @@
     <sys:String x:Key="If.Value">값</sys:String>
     <sys:String x:Key="If.DirPc">PC → PLC 쓰기</sys:String>
     <sys:String x:Key="If.DirPlc">PLC → PC</sys:String>
-    <sys:String x:Key="If.WriteHint">행을 더블클릭하여 쓰기 (엔지니어 권한)</sys:String>
+    <sys:String x:Key="If.WriteHint">행을 더블클릭하여 쓰기 (레벨 2 권한)</sys:String>
     <sys:String x:Key="If.ReadOnly">읽기 전용</sys:String>
     <sys:String x:Key="Wr.Title">PLC 쓰기</sys:String>
     <sys:String x:Key="Wr.NewValue">새 값</sys:String>

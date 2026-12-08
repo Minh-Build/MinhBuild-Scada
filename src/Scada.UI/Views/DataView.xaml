@@ -37,7 +37,7 @@
                     <StackPanel Orientation="Horizontal">
                         <Button Content="Xuất tag" Command="{Binding ExportDeviceCommand}" Margin="0,0,8,0"/>
                         <Button Content="Nhập tag từ Excel" Command="{Binding ImportDeviceCommand}" IsEnabled="{Binding CanImport}"/>
-                        <TextBlock Text="(cần quyền Kỹ thuật)" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,0,0"
+                        <TextBlock Text="(cần quyền Cấp 2)" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,0,0"
                                    Visibility="{Binding CanImport, Converter={StaticResource InvBoolToVis}}"/>
                     </StackPanel>
                 </StackPanel>

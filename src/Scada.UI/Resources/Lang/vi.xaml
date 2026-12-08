@@ -59,7 +59,7 @@
     <sys:String x:Key="If.Value">Giá trị</sys:String>
     <sys:String x:Key="If.DirPc">PC ghi → PLC</sys:String>
     <sys:String x:Key="If.DirPlc">PLC → PC</sys:String>
-    <sys:String x:Key="If.WriteHint">Bấm đúp vào dòng để ghi (cần quyền Kỹ thuật)</sys:String>
+    <sys:String x:Key="If.WriteHint">Bấm đúp vào dòng để ghi (cần quyền Cấp 2)</sys:String>
     <sys:String x:Key="If.ReadOnly">Chỉ xem</sys:String>
     <sys:String x:Key="Wr.Title">Ghi PLC</sys:String>
     <sys:String x:Key="Wr.NewValue">Giá trị mới</sys:String>

@@ -64,7 +64,8 @@ public sealed class DataViewModel : ObservableObject
         var path = AskSavePath($"Alarm_{From:yyyyMMdd}-{To:yyyyMMdd}.xlsx");
         if (path is null) return;
         var list = await _main.Host.HistoryStore.GetAlarmsAsync(From.Date, To.Date.AddDays(1));
-        await Task.Run(() => ExcelService.ExportAlarms(path, list));
+        var codes = new Scada.Core.Alarms.AlarmCodeMap(_main.Host.DeviceConfigs);
+        await Task.Run(() => ExcelService.ExportAlarms(path, list, codes.CodeOf));
         Status = $"Đã xuất {list.Count} alarm → {path}";
     }
 

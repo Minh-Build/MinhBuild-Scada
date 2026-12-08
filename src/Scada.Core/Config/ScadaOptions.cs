@@ -24,6 +24,14 @@ public sealed class ScadaOptions
     /// <summary>Tự đăng xuất sau bao nhiêu phút không thao tác. 0 = không tự đăng xuất.</summary>
     public int AutoLogoutMinutes { get; set; } = 10;
 
+    /// <summary>Tên tự đặt cho cấp người dùng (Cấp 1 = quyền cao nhất). Trống = chỉ hiện số.</summary>
+    public string Level1Name { get; set; } = "";
+    public string Level2Name { get; set; } = "";
+    public string Level3Name { get; set; } = "";
+    public string Level4Name { get; set; } = "";
+
+    public void ApplyLevelNames() => Permissions.SetLevelNames(Level1Name, Level2Name, Level3Name, Level4Name);
+
     public DashboardOptions Dashboard { get; set; } = new();
 }
 

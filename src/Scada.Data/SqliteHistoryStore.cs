@@ -189,13 +189,17 @@ public sealed class SqliteHistoryStore : IHistoryStore
         return result;
     }
 
+    public Task<int> CloseOpenAlarmsAsync(DateTime time) => ExecuteAsync(
+        "UPDATE alarms SET time_off = $t WHERE time_off IS NULL AND time_on <= $t;",
+        cmd => cmd.Parameters.AddWithValue("$t", Format(time)));
+
     public Task DeleteOlderThanAsync(DateTime time) => ExecuteAsync("""
         DELETE FROM alarms WHERE time_on < $t;
         DELETE FROM tag_log WHERE time < $t;
         DELETE FROM audit WHERE time < $t;
         """, cmd => cmd.Parameters.AddWithValue("$t", Format(time)));
 
-    private async Task ExecuteAsync(string sql, Action<SqliteCommand>? setup = null)
+    private async Task<int> ExecuteAsync(string sql, Action<SqliteCommand>? setup = null)
     {
         await _gate.WaitAsync().ConfigureAwait(false);
         try
@@ -204,7 +208,7 @@ public sealed class SqliteHistoryStore : IHistoryStore
             await using var cmd = conn.CreateCommand();
             cmd.CommandText = sql;
             setup?.Invoke(cmd);
-            await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
+            return await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
         }
         finally
         {

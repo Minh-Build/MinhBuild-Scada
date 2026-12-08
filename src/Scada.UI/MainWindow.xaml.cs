@@ -15,7 +15,7 @@ public partial class MainWindow : Window
 
         if (DataContext is MainViewModel vm && !vm.Can(Permissions.ExitApp))
         {
-            MessageBox.Show("Cần đăng nhập quyền Kỹ thuật để thoát phần mềm.", "Không đủ quyền",
+            MessageBox.Show($"Cần đăng nhập quyền {Scada.Core.Security.Permissions.LevelName(Scada.Core.Security.Permissions.ExitApp)} để thoát phần mềm.", "Không đủ quyền",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             e.Cancel = true;
             return;

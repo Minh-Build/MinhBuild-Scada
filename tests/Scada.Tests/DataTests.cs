@@ -64,6 +64,22 @@ public sealed class DataTests : IDisposable
     }
 
     [Fact]
+    public async Task Sqlite_CloseOpenAlarms_OnRestart()
+    {
+        var store = new SqliteHistoryStore(Path.Combine(_dir, "open.db"));
+        await store.InitializeAsync();
+        var on = DateTime.Now.AddMinutes(-5);
+        await store.SaveAlarmAsync(new AlarmRecord { TagName = "PLC1/CONN", Source = "Trạm 01", Text = "Mất kết nối", TimeOn = on });
+        await store.SaveAlarmAsync(new AlarmRecord { TagName = "PLC1/A1", Source = "Trạm 01", Text = "Đã hết", TimeOn = on, TimeOff = on.AddMinutes(1) });
+
+        var closeTime = DateTime.Now;
+        Assert.Equal(1, await store.CloseOpenAlarmsAsync(closeTime));
+        var all = await store.GetAlarmsAsync(DateTime.Today, DateTime.Today.AddDays(1));
+        Assert.All(all, a => Assert.NotNull(a.TimeOff));
+        Assert.Equal(0, await store.CloseOpenAlarmsAsync(DateTime.Now));
+    }
+
+    [Fact]
     public async Task Sqlite_AlarmsTagLogAudit()
     {
         var store = new SqliteHistoryStore(Path.Combine(_dir, "history.db"));

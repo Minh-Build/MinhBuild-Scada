@@ -59,7 +59,7 @@
     <sys:String x:Key="If.Value">Value</sys:String>
     <sys:String x:Key="If.DirPc">PC writes → PLC</sys:String>
     <sys:String x:Key="If.DirPlc">PLC → PC</sys:String>
-    <sys:String x:Key="If.WriteHint">Double-click a row to write (Engineer level)</sys:String>
+    <sys:String x:Key="If.WriteHint">Double-click a row to write (Level 2)</sys:String>
     <sys:String x:Key="If.ReadOnly">Read only</sys:String>
     <sys:String x:Key="Wr.Title">Write to PLC</sys:String>
     <sys:String x:Key="Wr.NewValue">New value</sys:String>

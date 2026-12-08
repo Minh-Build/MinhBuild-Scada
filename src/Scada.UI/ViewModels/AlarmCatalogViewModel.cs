@@ -160,7 +160,7 @@ public sealed class AlarmCatalogViewModel : ObservableObject
         {
             if (Selected?.Definition is not { GuideEditedAt: { } at } d) return "";
             var via = d.GuideEditedVia == "Excel" ? "nhập Excel" : "trên SCADA";
-            return $"Sửa lần cuối: {d.GuideEditedBy} · {at:dd/MM/yyyy HH:mm} ({via})";
+            return $"Sửa lần cuối: {d.GuideEditedBy} · {at:dd'/'MM'/'yyyy HH:mm} ({via})";
         }
     }
 

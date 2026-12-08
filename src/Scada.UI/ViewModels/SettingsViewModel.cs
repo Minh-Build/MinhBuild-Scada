@@ -121,14 +121,17 @@ public sealed class SettingsViewModel : ObservableObject
     public ObservableCollection<PreviewRow> Preview { get; } = [];
 
     public IReadOnlyList<string> PlcTypes => PlcFactory.Types;
-    public IReadOnlyList<Option<UserLevel>> Levels { get; } =
-        [new(UserLevel.Viewer, "Xem"), new(UserLevel.Operator, "Vận hành")];
+    public IReadOnlyList<Option<UserLevel>> Levels =>
+        [new(UserLevel.Viewer, Permissions.LevelName(UserLevel.Viewer)), new(UserLevel.Operator, Permissions.LevelName(UserLevel.Operator))];
+
+    /// <summary>Cấp cần để sửa cài đặt, ví dụ "Cấp 2" (banner).</summary>
+    public string EditLevelText => Permissions.LevelName(Permissions.EditAddress);
 
     public RelayCommand AddDeviceCommand { get; }
     public RelayCommand RemoveDeviceCommand { get; }
     public RelayCommand CopyDeviceCommand { get; }
     public AsyncRelayCommand TestCommand { get; }
-    /// <summary>Nút "Đăng nhập Kỹ thuật" trên banner khi chưa đủ quyền.</summary>
+    /// <summary>Nút "Đăng nhập" trên banner khi chưa đủ quyền.</summary>
     public RelayCommand LoginCommand => _main.LoginCommand;
     public AsyncRelayCommand SaveCommand { get; }
     public RelayCommand RevertCommand { get; }
@@ -287,6 +290,8 @@ public sealed class SettingsViewModel : ObservableObject
         Stations.Clear();
         foreach (var d in _main.Host.DeviceConfigs) AddStation(d.Clone());
         Options = JsonFile.Clone(_main.Host.Options);
+        OnPropertyChanged(nameof(Levels));
+        OnPropertyChanged(nameof(EditLevelText));
         _selected = null;
         Selected = Devices.FirstOrDefault(d => d.Id == selectedId) ?? Devices.FirstOrDefault();
         Dirty = false;
@@ -447,6 +452,12 @@ public sealed class SettingsViewModel : ObservableObject
                 _main.Host.Options.MachineName = Options.MachineName;
                 _main.Host.Options.AutoLogoutMinutes = Options.AutoLogoutMinutes;
                 _main.Host.Options.Dashboard = Options.Dashboard;
+                _main.Host.Options.Level1Name = Options.Level1Name;
+                _main.Host.Options.Level2Name = Options.Level2Name;
+                _main.Host.Options.Level3Name = Options.Level3Name;
+                _main.Host.Options.Level4Name = Options.Level4Name;
+                _main.Host.Options.ApplyLevelNames();
+                _main.RefreshLevelTexts();
             }
             await _main.Host.ApplyDevicesAsync(list.Select(d => d.Clone()).ToList());
             _main.BuildDevices();
@@ -498,6 +509,9 @@ public sealed class SettingsViewModel : ObservableObject
         if (o.MachineName != n.MachineName) c.Add($"Tên máy: {o.MachineName} → {n.MachineName}");
         if (o.AutoLogoutMinutes != n.AutoLogoutMinutes) c.Add($"Tự đăng xuất: {o.AutoLogoutMinutes} → {n.AutoLogoutMinutes} phút");
         if (o.TagLogIntervalSec != n.TagLogIntervalSec) c.Add($"Chu kỳ lưu dữ liệu: {o.TagLogIntervalSec} → {n.TagLogIntervalSec} s (áp dụng khi khởi động lại)");
+        string[] on = [o.Level1Name, o.Level2Name, o.Level3Name, o.Level4Name], nn = [n.Level1Name, n.Level2Name, n.Level3Name, n.Level4Name];
+        for (int i = 0; i < 4; i++)
+            if ((on[i] ?? "").Trim() != (nn[i] ?? "").Trim()) c.Add($"Tên Cấp {i + 1}: \"{on[i]}\" → \"{nn[i]}\"");
         if (o.DefaultLevel != n.DefaultLevel) c.Add($"Cấp mặc định: {Permissions.LevelName(o.DefaultLevel)} → {Permissions.LevelName(n.DefaultLevel)} (áp dụng khi khởi động lại)");
         return c;
     }

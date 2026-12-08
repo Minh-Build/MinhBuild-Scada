@@ -114,6 +114,10 @@ tools/             build.bat, run.bat, publish.bat, git_commit.bat
 - Hướng dẫn xử lý (chữ) sửa trực tiếp được — quyền Permissions.EditAlarms; lưu bằng AppHost.SaveDevicesAsync (không restart truyền thông).
 - Lần thay đổi sau cùng được giữ; nhập Excel tính từ lúc nhấn nhập. Không có xử lý xung đột riêng.
 
+## Cấp người dùng (từ v0.7.1)
+- Hiển thị Cấp 1..4, số nhỏ = quyền cao: Admin=1, Engineer=2, Operator=3, Viewer=4 (enum giữ nguyên).
+- Không viết "Kỹ thuật / Quản trị / Vận hành" trên giao diện: dùng Permissions.LevelName(level) (có tên tự đặt ở Cài đặt → Chung).
+
 ## Đa ngôn ngữ (từ v0.4)
 - Chuỗi trong `Scada.UI/Resources/Lang/{vi,en,ko}.xaml`. XAML: `{DynamicResource Khóa}`, code: `Loc.T("Khóa")`.
 - Thêm chuỗi mới: thêm đủ 3 file. Chuỗi không bắt đầu bằng dấu `{`.

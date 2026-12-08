@@ -18,4 +18,10 @@ public interface IHistoryStore
     Task<IReadOnlyList<TagLogRow>> GetTagLogAsync(DateTime from, DateTime to);
     Task<IReadOnlyList<AuditEntry>> GetAuditAsync(DateTime from, DateTime to);
     Task DeleteOlderThanAsync(DateTime time);
+
+    /// <summary>
+    /// Đóng các alarm chưa có thời gian kết thúc (SCADA tắt hoặc mất điện khi alarm đang xảy ra).
+    /// Trả về số alarm đã đóng.
+    /// </summary>
+    Task<int> CloseOpenAlarmsAsync(DateTime time);
 }

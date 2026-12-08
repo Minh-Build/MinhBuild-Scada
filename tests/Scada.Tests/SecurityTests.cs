@@ -61,4 +61,24 @@ public sealed class SecurityTests : IDisposable
         Assert.True(users.Can(Permissions.EditAddress));
         Assert.False(users.Can(Permissions.ManageUsers));
     }
+
+    [Fact]
+    public void LevelName_NumberSmallIsHigh_WithCustomName()
+    {
+        try
+        {
+            Permissions.SetLevelNames("", "", "", "");
+            Assert.Equal("Cấp 1", Permissions.LevelName(UserLevel.Admin));
+            Assert.Equal("Cấp 2", Permissions.LevelName(UserLevel.Engineer));
+            Assert.Equal("Cấp 3", Permissions.LevelName(UserLevel.Operator));
+            Assert.Equal("Cấp 4", Permissions.LevelName(UserLevel.Viewer));
+            Permissions.SetLevelNames("Giám đốc", " Trưởng ca ");
+            Assert.Equal("Cấp 2 · Trưởng ca", Permissions.LevelName(UserLevel.Engineer));
+            Assert.Equal("Cấp 3", Permissions.LevelName(UserLevel.Operator));
+        }
+        finally
+        {
+            Permissions.SetLevelNames();
+        }
+    }
 }

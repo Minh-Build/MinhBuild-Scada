@@ -231,7 +231,7 @@ public sealed class MainViewModel : ObservableObject
         _pageKey = CurrentPage == Overview ? "Overview" : key;
         OnPropertyChanged(nameof(PageKey));
         if (CurrentPage is AlarmsViewModel) Alarms.Refresh();
-        if (CurrentPage is AlarmsViewModel && previous is not AlarmsViewModel) Alarms.Catalog.Reload();
+        if (CurrentPage is AlarmsViewModel && previous is not AlarmsViewModel) { Alarms.OnOpened(); Alarms.Catalog.Reload(); }
         if (previous is AlarmsViewModel && CurrentPage is not AlarmsViewModel) Alarms.Catalog.OnLeaving();
         if (previous is SettingsViewModel && CurrentPage is not SettingsViewModel) Settings.OnLeaving();
         if (CurrentPage is SettingsViewModel && previous is not SettingsViewModel) Settings.OnOpened();
@@ -272,6 +272,13 @@ public sealed class MainViewModel : ObservableObject
         if (!Users.IsLoggedIn) return;
         var dlg = new ChangePasswordWindow(Users) { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() == true) _ = Host.Audit.LogAsync("Đổi mật khẩu", Users.CurrentUsername);
+    }
+
+    /// <summary>Tên cấp vừa đổi (Cài đặt → Chung): cập nhật chữ đang hiện.</summary>
+    public void RefreshLevelTexts()
+    {
+        OnPropertyChanged(nameof(UserText));
+        Accounts.OnSessionChanged();
     }
 
     private void OnSessionChanged()

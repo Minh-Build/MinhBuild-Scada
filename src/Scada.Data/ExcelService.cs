@@ -167,11 +167,12 @@ public static class ExcelService
 
     // ---------------- Lịch sử ----------------
 
-    public static void ExportAlarms(string path, IEnumerable<AlarmRecord> alarms)
+    /// <summary>Lịch sử alarm. codeOf: lấy Mã alarm (trống với alarm hệ thống).</summary>
+    public static void ExportAlarms(string path, IEnumerable<AlarmRecord> alarms, Func<AlarmRecord, string>? codeOf = null)
     {
         using var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add("Alarm");
-        WriteHeader(ws, ["Bắt đầu", "Kết thúc", "Thời gian (s)", "Mức độ", "PLC", "Nội dung", "Mã", "Xác nhận lúc", "Người xác nhận"]);
+        WriteHeader(ws, ["Bắt đầu", "Kết thúc", "Thời gian (s)", "Mức độ", "Trạm", "Mã alarm", "Nội dung", "Xác nhận lúc", "Người xác nhận"]);
 
         int row = 2;
         foreach (var a in alarms)
@@ -182,10 +183,10 @@ public static class ExcelService
                 ws.Cell(row, 2).Value = off;
                 ws.Cell(row, 3).Value = Math.Round((off - a.TimeOn).TotalSeconds, 1);
             }
-            ws.Cell(row, 4).Value = a.Severity.ToString();
+            ws.Cell(row, 4).Value = AlarmDefinition.SeverityName(a.Severity);
             ws.Cell(row, 5).Value = a.Source;
-            ws.Cell(row, 6).Value = a.Text;
-            ws.Cell(row, 7).Value = a.TagName;
+            ws.Cell(row, 6).Value = codeOf?.Invoke(a) ?? "";
+            ws.Cell(row, 7).Value = a.Text;
             if (a.AckTime is { } ack) ws.Cell(row, 8).Value = ack;
             ws.Cell(row, 9).Value = a.AckUser;
             row++;

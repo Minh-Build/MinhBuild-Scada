@@ -109,8 +109,9 @@
                     <DataGrid ItemsSource="{Binding Current}" SelectedItem="{Binding Selected}" RowStyle="{StaticResource AlarmRow}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Bắt đầu" Binding="{Binding TimeOnText}" Width="170"/>
-                            <DataGridTextColumn Header="Mức độ" Binding="{Binding SeverityText}" Width="90"/>
-                            <DataGridTextColumn Header="PLC" Binding="{Binding Source}" Width="120"/>
+                            <DataGridTextColumn Header="Mức độ" Binding="{Binding SeverityText}" Width="80"/>
+                            <DataGridTextColumn Header="Trạm" Binding="{Binding Source}" Width="100"/>
+                            <DataGridTextColumn Header="Mã alarm" Binding="{Binding Code}" Width="100" FontFamily="Consolas" FontWeight="Bold"/>
                             <DataGridTextColumn Header="Nội dung" Binding="{Binding Text}" Width="*"/>
                             <DataGridTextColumn Header="Trạng thái" Binding="{Binding StateText}" Width="110"/>
                             <DataGridTextColumn Header="Kết thúc" Binding="{Binding TimeOffText}" Width="90"/>
@@ -123,22 +124,36 @@
             <!-- ===== LỊCH SỬ ===== -->
             <TabItem Header="Lịch sử">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="Từ ngày" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <DatePicker SelectedDate="{Binding From}" Width="140" VerticalContentAlignment="Center"/>
-                        <TextBlock Text="đến" VerticalAlignment="Center" Margin="12,0,8,0"/>
-                        <DatePicker SelectedDate="{Binding To}" Width="140" VerticalContentAlignment="Center"/>
-                        <Button Content="Tải lịch sử" Margin="12,0,0,0" Command="{Binding LoadHistoryCommand}"/>
-                        <TextBlock Text="{Binding HistoryStatus}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                    </StackPanel>
-                    <DataGrid ItemsSource="{Binding History}" RowStyle="{StaticResource AlarmRow}">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <TextBlock Text="{Binding HistoryStatus}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Button Content="Xuất Excel" Style="{StaticResource AccentButton}" Command="{Binding ExportHistoryCommand}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Từ ngày" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource SubTextBrush}"/>
+                            <DatePicker SelectedDate="{Binding From}" Width="140" VerticalContentAlignment="Center"/>
+                            <TextBlock Text="đến" VerticalAlignment="Center" Margin="10,0,8,0" Foreground="{StaticResource SubTextBrush}"/>
+                            <DatePicker SelectedDate="{Binding To}" Width="140" VerticalContentAlignment="Center"/>
+                            <TextBlock Text="Trạm" VerticalAlignment="Center" Margin="16,0,8,0" Foreground="{StaticResource SubTextBrush}"/>
+                            <ComboBox Width="170" ItemsSource="{Binding StationFilters}" SelectedItem="{Binding StationFilter}" Margin="0,0,10,0"/>
+                            <RadioButton Style="{StaticResource Chip}" GroupName="HistSev" Content="Tất cả" IsChecked="{Binding SevAll, Mode=OneWay}"
+                                         Command="{Binding SetSeverityCommand}" CommandParameter="Tất cả"/>
+                            <RadioButton Style="{StaticResource Chip}" GroupName="HistSev" Content="Heavy" IsChecked="{Binding SevHeavy, Mode=OneWay}"
+                                         Command="{Binding SetSeverityCommand}" CommandParameter="Heavy"/>
+                            <RadioButton Style="{StaticResource Chip}" GroupName="HistSev" Content="Light" IsChecked="{Binding SevLight, Mode=OneWay}"
+                                         Command="{Binding SetSeverityCommand}" CommandParameter="Light"/>
+                            <Button Content="Tải lịch sử" Margin="6,0,0,0" Command="{Binding LoadHistoryCommand}"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <DataGrid ItemsSource="{Binding History}" RowStyle="{StaticResource AlarmRow}" IsReadOnly="True">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Bắt đầu" Binding="{Binding TimeOnText}" Width="170"/>
-                            <DataGridTextColumn Header="Mức độ" Binding="{Binding SeverityText}" Width="90"/>
-                            <DataGridTextColumn Header="PLC" Binding="{Binding Source}" Width="120"/>
+                            <DataGridTextColumn Header="Bắt đầu" Binding="{Binding OnShort}" Width="150" FontFamily="Consolas"/>
+                            <DataGridTextColumn Header="Kết thúc" Binding="{Binding OffShort}" Width="150" FontFamily="Consolas"/>
+                            <DataGridTextColumn Header="Thời gian" Binding="{Binding DurationText}" Width="95" FontFamily="Consolas"/>
+                            <DataGridTextColumn Header="Mức độ" Binding="{Binding SeverityText}" Width="75"/>
+                            <DataGridTextColumn Header="Trạm" Binding="{Binding Source}" Width="100"/>
+                            <DataGridTextColumn Header="Mã alarm" Binding="{Binding Code}" Width="100" FontFamily="Consolas" FontWeight="Bold"/>
                             <DataGridTextColumn Header="Nội dung" Binding="{Binding Text}" Width="*"/>
-                            <DataGridTextColumn Header="Kết thúc" Binding="{Binding TimeOffText}" Width="90"/>
-                            <DataGridTextColumn Header="Thời gian" Binding="{Binding DurationText}" Width="90"/>
                             <DataGridTextColumn Header="Xác nhận" Binding="{Binding AckText}" Width="170"/>
                         </DataGrid.Columns>
                     </DataGrid>

@@ -129,6 +129,32 @@ public sealed class AlarmListTests : IDisposable
         Assert.Contains(DeviceValidator.Validate(d), e => e.Contains("Mã alarm"));
     }
 
+    [Fact]
+    public void History_Export_HasCodeColumn_AndHeavyLight()
+    {
+        var device = Device();
+        var codes = new AlarmCodeMap([device]);
+        var on = new DateTime(2026, 12, 8, 9, 0, 0);
+        AlarmRecord[] rows =
+        [
+            new() { TagName = "T1/A0", Source = "Test", Text = "Dừng khẩn", Severity = AlarmSeverity.Error, TimeOn = on, TimeOff = on.AddSeconds(82) },
+            new() { TagName = "T1/CONN", Source = "Test", Text = "Mất kết nối PLC", Severity = AlarmSeverity.Error, TimeOn = on },
+            new() { TagName = "T1/A1", Source = "Test", Text = "Áp suất thấp", Severity = AlarmSeverity.Warning, TimeOn = on },
+        ];
+        Assert.Equal("ES-001", codes.CodeOf(rows[0]));
+        Assert.Equal("", codes.CodeOf(rows[1]));
+
+        var path = Path.Combine(_dir, "history.xlsx");
+        ExcelService.ExportAlarms(path, rows, codes.CodeOf);
+        using var wb = new XLWorkbook(path);
+        var ws = wb.Worksheet("Alarm");
+        Assert.Equal("Mã alarm", ws.Cell(1, 6).GetString());
+        Assert.Equal("ES-001", ws.Cell(2, 6).GetString());
+        Assert.Equal("Heavy", ws.Cell(2, 4).GetString());
+        Assert.Equal("Light", ws.Cell(4, 4).GetString());
+        Assert.Equal(82, ws.Cell(2, 3).GetDouble());
+    }
+
     private static DeviceConfig Apply(DeviceConfig d, AlarmImportPlan plan)
     {
         var copy = d.Clone();

@@ -100,10 +100,10 @@
         <Border Grid.Row="1" Margin="0,0,0,10" Padding="14,8" CornerRadius="8" Background="#1F2D44" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
                 Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}}">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Đăng nhập Kỹ thuật" Style="{StaticResource AccentButton}" Command="{Binding LoginCommand}" MinHeight="32"/>
+                <Button DockPanel.Dock="Right" Content="Đăng nhập" Style="{StaticResource AccentButton}" Command="{Binding LoginCommand}" MinHeight="32"/>
                 <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
                     <Run Text="🔒 Chế độ xem." FontWeight="Bold"/>
-                    <Run Text="Cần quyền Kỹ thuật trở lên để sửa. Vẫn được bấm Kiểm tra kết nối (chỉ đọc PLC)."/>
+                    <Run Text="Cần quyền"/> <Run Text="{Binding EditLevelText, Mode=OneWay}"/> <Run Text="trở lên để sửa. Vẫn được bấm Kiểm tra kết nối (chỉ đọc PLC)."/>
                 </TextBlock>
             </DockPanel>
         </Border>
@@ -470,6 +470,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
                                     <RowDefinition/><RowDefinition/><RowDefinition/>
+                                    <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
                                 </Grid.RowDefinitions>
                                 <TextBlock Grid.Row="0" Text="Tên máy / dây chuyền" Style="{StaticResource FieldLabel}"/>
                                 <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Options.MachineName}"/>
@@ -493,6 +494,15 @@
                                 <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Options.Dashboard.CountOkTag}"/>
                                 <TextBlock Grid.Row="6" Text="Tag đếm NG" Style="{StaticResource FieldLabel}"/>
                                 <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Options.Dashboard.CountNgTag}"/>
+
+                                <TextBlock Grid.Row="7" Text="Tên Cấp 1" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Options.Level1Name}"/>
+                                <TextBlock Grid.Row="8" Text="Tên Cấp 2" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding Options.Level2Name}"/>
+                                <TextBlock Grid.Row="9" Text="Tên Cấp 3" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding Options.Level3Name}"/>
+                                <TextBlock Grid.Row="10" Text="Tên Cấp 4" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Grid.Row="10" Grid.Column="1" Text="{Binding Options.Level4Name}"/>
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource Card}">

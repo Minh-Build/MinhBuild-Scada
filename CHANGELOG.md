@@ -1,5 +1,16 @@
 # Nhật ký thay đổi
 
+## 0.7.1 - 2026-12-08
+- Sửa lỗi: alarm đang xảy ra lúc tắt SCADA không có thời gian Kết thúc trong lịch sử. Nay khi tắt ghi Kết thúc = lúc tắt;
+  khi khởi động đóng nốt alarm còn mở (mất điện).
+- Alarm → Lịch sử (theo bản vẽ duyệt): lọc Trạm, Mức độ (Tất cả / Heavy / Light), nút Xuất Excel — xuất đúng các dòng đang hiện.
+  Cột: Bắt đầu · Kết thúc (ngày + giờ) · Thời gian (giờ:phút:giây) · Mức độ · Trạm · Mã alarm · Nội dung · Xác nhận.
+- Alarm → Đang xảy ra: thêm cột Mã alarm (alarm hệ thống hiện —).
+- File Excel lịch sử alarm (cả ở trang Dữ liệu): cột Bắt đầu, Kết thúc, Thời gian (s), Mức độ (Heavy/Light), Trạm, Mã alarm,
+  Nội dung, Xác nhận lúc, Người xác nhận.
+- Cấp người dùng hiển thị bằng số: Cấp 1 (quyền cao nhất, trước là Quản trị) · Cấp 2 (Kỹ thuật) · Cấp 3 (Vận hành) · Cấp 4 (Xem).
+  Cài đặt → Chung: đặt tên riêng cho từng cấp (ví dụ "Cấp 2 · Trưởng ca"); để trống = chỉ hiện số.
+
 ## 0.7.0 - 2026-12-08
 **Trang Alarm mới (theo bản vẽ đã duyệt): 3 tab Đang xảy ra · Lịch sử · Danh sách Alarm.**
 - Danh sách Alarm chuyển từ Cài đặt sang trang Alarm (bỏ tab "Danh sách Alarm" ở Cài đặt).
