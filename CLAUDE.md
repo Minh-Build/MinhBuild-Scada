@@ -10,6 +10,11 @@ Tài liệu này là bộ tiêu chuẩn chung. Mọi thay đổi code phải tu�
   3. Đọc file `*_log.txt` mà file `.bat` ghi ra. File `*.done` báo đã chạy xong.
 - Máy ảo và môi trường cloud **không tải được NuGet**. Chỉ Windows có mạng.
 
+## Hướng dẫn / thông báo trên giao diện (yêu cầu của anh Minh, 2026-12-08)
+- Ghi chú hướng dẫn, giải thích, thông báo phụ KHÔNG đặt trên giao diện; gom vào Hướng dẫn sử dụng (làm sau).
+  Giao diện chỉ giữ nhãn, giá trị, lỗi cần sửa và kết quả thao tác.
+- Trang Cài đặt: rời trang (mọi tab) mà chưa Lưu và áp dụng = tự hủy thay đổi, không thông báo.
+
 ## Môi trường
 - Windows 11, .NET 10 SDK (LTS, hỗ trợ đến 11/2028), Git, VS Code.
 - `dotnet`: `C:\Program Files\dotnet\dotnet.exe`. `git`: `C:\Program Files\Git\cmd\git.exe`.

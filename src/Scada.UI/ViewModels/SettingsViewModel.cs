@@ -290,10 +290,13 @@ public sealed class SettingsViewModel : ObservableObject
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public bool Dirty { get => _dirty; private set => SetProperty(ref _dirty, value); }
 
-    public void OnOpened()
-    {
-        if (!Dirty) Reload();
-    }
+    public void OnOpened() => Reload();
+
+    /// <summary>
+    /// Rời trang Cài đặt (bất kỳ tab nào) mà chưa bấm Lưu và áp dụng: bỏ mọi thay đổi, trả lại cài đặt đang chạy
+    /// giống nút Hủy thay đổi. Không hiện thông báo (ghi trong hướng dẫn sử dụng).
+    /// </summary>
+    public void OnLeaving() => Reload();
 
     public void OnSessionChanged()
     {

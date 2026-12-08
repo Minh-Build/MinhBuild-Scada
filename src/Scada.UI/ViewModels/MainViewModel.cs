@@ -217,6 +217,7 @@ public sealed class MainViewModel : ObservableObject
     private void Navigate(string? key)
     {
         key ??= "Overview";
+        var previous = CurrentPage;
         CurrentPage = key switch
         {
             "Dashboard" => Dashboard,
@@ -230,7 +231,8 @@ public sealed class MainViewModel : ObservableObject
         _pageKey = CurrentPage == Overview ? "Overview" : key;
         OnPropertyChanged(nameof(PageKey));
         if (CurrentPage is AlarmsViewModel) Alarms.Refresh();
-        if (CurrentPage is SettingsViewModel) Settings.OnOpened();
+        if (previous is SettingsViewModel && CurrentPage is not SettingsViewModel) Settings.OnLeaving();
+        if (CurrentPage is SettingsViewModel && previous is not SettingsViewModel) Settings.OnOpened();
         if (CurrentPage is AccountsViewModel) Accounts.OnOpened();
     }
 

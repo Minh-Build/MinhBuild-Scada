@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## 0.6.1 - 2026-12-08
+- Cài đặt → Truyền thông: gõ địa chỉ đầu / số điểm là địa chỉ cuối đổi ngay (không cần rời ô); địa chỉ đầu tự viết hoa.
+  Chu kỳ và vị trí heartbeat cũng cập nhật ngay. Chỉ áp dụng khi bấm Lưu và áp dụng.
+- Rời trang Cài đặt (mọi tab) mà chưa lưu: tự hủy thay đổi như nút Hủy thay đổi, không hiện thông báo.
+- Ô IP sai định dạng có viền đỏ.
+
 ## 0.6.0 - 2026-12-07
 **Trang Cài đặt → Truyền thông mới (theo bản vẽ đã duyệt).**
 - Trái: danh sách trạm — chấm kết nối, "Trạm 01 – Cắt Laser", IP:Port, Đang dùng / Không dùng; nút Thêm trạm, Sao chép, Xóa.

@@ -47,10 +47,10 @@
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="MaxLength" Value="3"/>
             <Style.Triggers>
-                <Trigger Property="Tag" Value="True">
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
                     <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}"/>
                     <Setter Property="Foreground" Value="#F87171"/>
-                </Trigger>
+                </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="Cell" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
@@ -343,10 +343,10 @@
                                                                         <TextBlock Text="{Binding Direction}" FontSize="11" Foreground="{StaticResource SubTextBrush}"/>
                                                                     </StackPanel>
                                                                     <TextBlock Grid.Column="1" Text="{Binding InterfaceTab}" FontFamily="Consolas" FontSize="12" Margin="6,0" VerticalAlignment="Center"/>
-                                                                    <TextBox Grid.Column="2" Style="{StaticResource Cell}" FontWeight="Bold" Text="{Binding Start}"/>
-                                                                    <TextBox Grid.Column="3" Style="{StaticResource Cell}" Text="{Binding Length}" ToolTip="{Binding Unit}"/>
+                                                                    <TextBox Grid.Column="2" Style="{StaticResource Cell}" FontWeight="Bold" CharacterCasing="Upper" Text="{Binding Start, UpdateSourceTrigger=PropertyChanged}"/>
+                                                                    <TextBox Grid.Column="3" Style="{StaticResource Cell}" Text="{Binding Length, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Unit}"/>
                                                                     <TextBlock Grid.Column="4" Text="{Binding End}" FontFamily="Consolas" Margin="6,0" VerticalAlignment="Center"/>
-                                                                    <TextBox Grid.Column="5" Style="{StaticResource Cell}" Text="{Binding IntervalMs}"/>
+                                                                    <TextBox Grid.Column="5" Style="{StaticResource Cell}" Text="{Binding IntervalMs, UpdateSourceTrigger=PropertyChanged}"/>
                                                                 </Grid>
                                                             </Border>
                                                         </DataTemplate>
@@ -365,7 +365,7 @@
                                                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                                         <TextBlock Text="{Binding HeartbeatAddress}" FontFamily="Consolas" FontWeight="Bold" VerticalAlignment="Center" Width="60"/>
                                                         <TextBlock Text="vị trí +" Style="{StaticResource Lbl}" FontSize="12"/>
-                                                        <TextBox Width="44" Style="{StaticResource Cell}" Text="{Binding HeartbeatOffset}"/>
+                                                        <TextBox Width="44" Style="{StaticResource Cell}" Text="{Binding HeartbeatOffset, UpdateSourceTrigger=PropertyChanged}"/>
                                                         <TextBlock Text="của Ghi Word" Style="{StaticResource Lbl}" FontSize="12"/>
                                                     </StackPanel>
                                                 </StackPanel>
@@ -376,7 +376,7 @@
                                                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                                         <TextBlock Text="{Binding PlcHeartbeatAddress}" FontFamily="Consolas" FontWeight="Bold" VerticalAlignment="Center" Width="60"/>
                                                         <TextBlock Text="vị trí +" Style="{StaticResource Lbl}" FontSize="12"/>
-                                                        <TextBox Width="44" Style="{StaticResource Cell}" Text="{Binding PlcHeartbeatOffset}"/>
+                                                        <TextBox Width="44" Style="{StaticResource Cell}" Text="{Binding PlcHeartbeatOffset, UpdateSourceTrigger=PropertyChanged}"/>
                                                         <TextBlock Text="của Đọc Word" Style="{StaticResource Lbl}" FontSize="12"/>
                                                     </StackPanel>
                                                 </StackPanel>
