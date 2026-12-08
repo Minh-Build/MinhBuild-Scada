@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 0.8.1 - 2026-12-08
+- Trang Log: bỏ dòng "[Nhật ký] …" (đã có ở Tài khoản & Nhật ký; file log vẫn giữ) và dòng "… xác nhận N alarm";
+  cột thời gian có ngày (dd/MM HH:mm:ss.fff).
+- Sửa lỗi lặp chữ trong thông báo lỗi truyền thông, ví dụ "Không kết nối được PLC … (Không kết nối được PLC …)".
+- Nhật ký thao tác: thêm "Đăng nhập sai" (tên đăng nhập + lý do), "Xuất danh sách Alarm";
+  "Khởi động" ghi "3 trạm (1 đang dùng)" thay vì "3 PLC".
+
 ## 0.8.0 - 2026-12-08
 **Alarm hệ thống — mã cố định (theo bản duyệt).**
 - Theo từng trạm: SYS-01 Mất kết nối PLC · SYS-02 PLC dừng hoặc treo (vẫn kết nối nhưng heartbeat PLC đứng, tách khỏi SYS-01) ·

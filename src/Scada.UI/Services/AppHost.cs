@@ -127,7 +127,7 @@ public sealed class AppHost
     {
         Devices.Start();
         _recorder?.Start();
-        _ = Audit.LogAsync("Khởi động", $"{Devices.Devices.Count} PLC");
+        _ = Audit.LogAsync("Khởi động", $"{DeviceConfigs.Count} trạm ({DeviceConfigs.Count(d => d.Enabled)} đang dùng)");
 
         // PC-04: còn cờ "đang chạy" từ lần trước = lần trước không thoát đúng cách.
         try
@@ -230,6 +230,9 @@ public sealed class AppHost
 /// <summary>Ghi nhật ký thao tác (ai, lúc nào, làm gì) vào cơ sở dữ liệu và log.</summary>
 public sealed class AuditService(IHistoryStore store, UserService users)
 {
+    /// <summary>Tiền tố dòng log của nhật ký thao tác (trang Log bỏ qua các dòng này).</summary>
+    public const string LogPrefix = "[Nhật ký]";
+
     public async Task LogAsync(string action, string detail)
     {
         var entry = new AuditEntry(DateTime.Now, users.CurrentUsername == "-" ? "(không đăng nhập)" : users.CurrentUsername,

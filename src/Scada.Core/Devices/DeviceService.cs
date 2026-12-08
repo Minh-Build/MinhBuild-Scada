@@ -314,7 +314,13 @@ public sealed class DeviceService : IAsyncDisposable
             {
                 var message = FriendlyMessage(ex);
                 if (connected || _lastError != message)
-                    _log.LogError("[{Plc}] Lỗi truyền thông: {Message} ({Detail})", Name, message, ex.Message);
+                {
+                    // Chỉ thêm chi tiết gốc khi khác câu thông báo (tránh lặp chữ)
+                    if (string.Equals(message, ex.Message, StringComparison.Ordinal))
+                        _log.LogError("[{Plc}] Lỗi truyền thông: {Message}", Name, message);
+                    else
+                        _log.LogError("[{Plc}] Lỗi truyền thông: {Message} ({Detail})", Name, message, ex.Message);
+                }
                 _lastError = message;
                 connected = false;
 

@@ -140,7 +140,8 @@ public sealed class AlarmService
                 if (!alarm.IsActive) _current.Remove(key);
             }
         }
-        if (changed.Count > 0) _log.LogInformation("{User} xác nhận {Count} alarm", user, changed.Count);
+        // Mức Debug: đã có trong Nhật ký thao tác, không lặp trên trang Log
+        if (changed.Count > 0) _log.LogDebug("{User} xác nhận {Count} alarm", user, changed.Count);
         Publish(changed);
     }
 

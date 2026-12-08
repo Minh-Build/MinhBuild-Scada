@@ -40,7 +40,7 @@
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>
-                        <Run Text="{Binding Time, StringFormat='{}{0:HH:mm:ss.fff}', Mode=OneWay}" Foreground="{StaticResource SubTextBrush}"/>
+                        <Run Text="{Binding Time, StringFormat='{}{0:dd\/MM HH:mm:ss.fff}', Mode=OneWay}" Foreground="{StaticResource SubTextBrush}"/>
                         <Run Text="{Binding Level, Mode=OneWay}"/>
                         <Run Text="{Binding Text, Mode=OneWay}"/>
                     </TextBlock>

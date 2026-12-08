@@ -28,8 +28,10 @@ public sealed class LogViewModel : ObservableObject
         if (_host.LogSink.LastSeq == _lastSeq) return;
         foreach (var line in _host.LogSink.GetAfter(_lastSeq))
         {
-            Lines.Add(line);
             _lastSeq = line.Seq;
+            // Thao tác người dùng đã có ở Tài khoản & Nhật ký → không lặp lại ở đây (file log vẫn giữ)
+            if (line.Text.StartsWith(AuditService.LogPrefix, StringComparison.Ordinal)) continue;
+            Lines.Add(line);
         }
         while (Lines.Count > MaxLines) Lines.RemoveAt(0);
     }

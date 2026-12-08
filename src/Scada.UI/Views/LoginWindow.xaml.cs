@@ -6,10 +6,13 @@ namespace Scada.UI.Views;
 public partial class LoginWindow : Window
 {
     private readonly UserService _users;
+    private readonly Action<string, string>? _onFailed;
 
-    public LoginWindow(UserService users)
+    /// <summary>onFailed(tên đăng nhập, lý do): ghi nhật ký khi đăng nhập sai.</summary>
+    public LoginWindow(UserService users, Action<string, string>? onFailed = null)
     {
         _users = users;
+        _onFailed = onFailed;
         InitializeComponent();
     }
 
@@ -21,6 +24,7 @@ public partial class LoginWindow : Window
             DialogResult = true;
             return;
         }
+        _onFailed?.Invoke(UserBox.Text.Trim(), error);
         ErrorText.Text = error;
         ErrorText.Visibility = Visibility.Visible;
         PasswordBox.Clear();

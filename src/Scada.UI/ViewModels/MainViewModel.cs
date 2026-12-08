@@ -247,7 +247,8 @@ public sealed class MainViewModel : ObservableObject
 
     private void Login()
     {
-        var dlg = new LoginWindow(Users) { Owner = Application.Current.MainWindow };
+        var dlg = new LoginWindow(Users, (user, reason) => _ = Host.Audit.LogAsync("Đăng nhập sai", $"{user}: {reason}"))
+        { Owner = Application.Current.MainWindow };
         if (dlg.ShowDialog() != true) return;
         _ = Host.Audit.LogAsync("Đăng nhập", Users.CurrentUsername);
         if (Users.CurrentUser?.MustChangePassword == true)

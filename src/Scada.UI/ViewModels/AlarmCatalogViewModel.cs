@@ -345,6 +345,7 @@ public sealed class AlarmCatalogViewModel : ObservableObject
         {
             await Task.Run(() => AlarmListExcel.Export(dlg.FileName, st.Id, st.DisplayName, user, sys));
             Status = $"Đã xuất {user.Count + sys.Count} alarm → {dlg.FileName}";
+            await _main.Host.Audit.LogAsync("Xuất danh sách Alarm", $"[{st.DisplayName}] {user.Count + sys.Count} alarm → {Path.GetFileName(dlg.FileName)}");
         }
         catch (IOException ex)
         {
