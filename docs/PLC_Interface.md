@@ -39,7 +39,7 @@ SCADA khai báo bản đồ này trong `Scada.Core/Devices/StationTemplate.cs`.
 ### Đọc Word (PLC → PC) — dải W0, 64 word, chu kỳ 200 ms
 | Địa chỉ | Tag | Kiểu | Đơn vị |
 |---|---|---|---|
-| W0 | PlcHeartbeat | Int16, PLC +1 mỗi giây | — |
+| W0 | PlcHeartbeat | Int16, PLC đảo 0 ↔ 1 mỗi 0,5 s (SM412) | — |
 | W2–W3 | CountIn | Int32 | pcs |
 | W4–W5 | CountOut | Int32 | pcs |
 | W6 | CycleTime | Int16 × 0.1 | s |
@@ -56,7 +56,7 @@ SCADA khai báo bản đồ này trong `Scada.Core/Devices/StationTemplate.cs`.
 ### Ghi Word (PC → PLC) — dải W100, 32 word
 | Địa chỉ | Tag | Ý nghĩa |
 |---|---|---|
-| W100 | (heartbeat PC) | SCADA +1 mỗi giây |
+| W100 | (heartbeat PC) | SCADA đảo 0 ↔ 1 mỗi giây |
 | W101 | PowerSet | Công suất đặt (%), cấp Kỹ thuật |
 | W102 | FreqSet | Tần số đặt (kHz), cấp Kỹ thuật |
 | W103 | ProgramNo | Số chương trình cắt, cấp Kỹ thuật |
@@ -82,9 +82,9 @@ C0 (đếm 10 chu kỳ), D0/D1 (giây tổng/giây chạy), D10–D15 (tính t�
 Mỗi rung một lệnh xuất để dễ đọc và dễ sửa. Project mẫu: `PLC_Tram_Chuan_R02.gx3` (138 step).
 
 ```
-; 1. Heartbeat PLC → PC: +1 mỗi giây
+; 1. Heartbeat PLC → PC: W0 đảo 0 ↔ 1 theo xung 1 s (SM412), không tăng dần
 LD    SM412
-INCP  W0
+OUT   W0.0
 
 ; 2. Khởi tạo khi RUN: model, CT chuẩn
 LD    SM402

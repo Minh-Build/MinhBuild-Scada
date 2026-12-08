@@ -388,7 +388,8 @@ public sealed class DeviceService : IAsyncDisposable
         long now = Environment.TickCount64;
         if (now - _lastHeartbeatTicks < Config.HeartbeatIntervalMs) return;
         _lastHeartbeatTicks = now;
-        _heartbeatValue = unchecked((short)(_heartbeatValue + 1));
+        // Heartbeat PC → PLC chỉ đảo 0 ↔ 1 mỗi chu kỳ (không tăng dần, không tràn). PLC chỉ cần thấy giá trị thay đổi.
+        _heartbeatValue = (short)(_heartbeatValue == 0 ? 1 : 0);
         try
         {
             await _plc.WriteWordsAsync(address, [_heartbeatValue], ct).ConfigureAwait(false);

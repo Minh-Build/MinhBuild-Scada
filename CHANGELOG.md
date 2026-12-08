@@ -1,5 +1,13 @@
 # Nhật ký thay đổi
 
+## 0.9.3 - 2026-12-08
+- Heartbeat PC → PLC chỉ đảo 0 ↔ 1 mỗi giây (trước tăng dần +1, tràn sau 32767). PLC chỉ cần thấy thay đổi.
+  docs/PLC_Interface.md: đề xuất PLC → PC cũng đảo 0 ↔ 1 (LD SM412 / OUT W0.0); INCP cũ vẫn chạy được.
+- Nút nhấn vận hành (Chi tiết trạm):
+  - Trạm mất kết nối hoặc PLC dừng: không gửi lệnh, báo lý do.
+  - Nút nhấn nhả: PLC không tự reset bit trong 2 s → SCADA ghi 0 (hủy lệnh), báo "PLC không phản hồi lệnh", ghi nhật ký.
+    Tránh lệnh treo rồi máy tự chạy khi PLC RUN lại.
+
 ## 0.9.2 - 2026-12-08
 - Bỏ xuất / nhập danh sách tag bằng Excel (thêm tag mà không có chương trình dùng thì không có tác dụng).
   Cài đặt › Truyền thông › Danh sách tag chỉ còn số tag và "Xem trước địa chỉ tag…".

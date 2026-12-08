@@ -103,7 +103,15 @@ public class DeviceTests
         var plc = new SimulatorPlc();
         await using var device = new DeviceService(cfg, plc);
         device.Start();
-        await TestHelpers.WaitUntil(() => plc.IsConnected && plc.GetWord("W100") > 2);
+        // Heartbeat PC chỉ đảo 0 ↔ 1, không tăng dần
+        await TestHelpers.WaitUntil(() => plc.IsConnected && plc.GetWord("W100") == 1);
+        await TestHelpers.WaitUntil(() => plc.GetWord("W100") == 0);
+        await TestHelpers.WaitUntil(() => plc.GetWord("W100") == 1);
+        for (int i = 0; i < 20; i++)
+        {
+            Assert.InRange(plc.GetWord("W100"), 0, 1);
+            await Task.Delay(5);
+        }
     }
 
     [Fact]

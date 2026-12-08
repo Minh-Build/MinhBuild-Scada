@@ -145,21 +145,56 @@ public sealed class MainViewModel : ObservableObject
 
     // ----- Thao tác PLC dùng chung cho các trang -----
 
-    /// <summary>Bấm nút trong dải Ghi Bit: Nhấn nhả → ghi 1; Bật/tắt → đảo trạng thái.</summary>
+    /// <summary>Thời gian chờ PLC tự reset bit nút nhấn nhả trước khi SCADA hủy lệnh.</summary>
+    public static readonly TimeSpan PulseAckTimeout = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// Bấm nút trong dải Ghi Bit: Nhấn nhả → ghi 1, PLC xử lý xong tự reset về 0; Bật/tắt → đảo trạng thái.
+    /// Không gửi lệnh khi trạm mất kết nối hoặc PLC dừng. Nút nhấn nhả: PLC không reset trong 2 s thì SCADA
+    /// tự ghi 0 (hủy lệnh) — tránh lệnh "treo" rồi máy tự chạy khi PLC RUN lại.
+    /// </summary>
     public async Task PressAsync(DeviceItemViewModel device, TagItemViewModel tag)
     {
         var need = (UserLevel)Math.Max((int)Permissions.Control, (int)tag.Definition.WriteLevel);
         if (!Demand(need, $"bấm '{tag.DisplayName}'")) return;
+        var service = device.Service;
+        if (!service.IsAlive)
+        {
+            MessageBox.Show($"Không gửi lệnh '{tag.DisplayName}': {service.LostReason ?? "trạm mất kết nối"}.",
+                "Không gửi được lệnh", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         double value = tag.IsToggle ? (tag.IsOn ? 0 : 1) : 1;
         try
         {
-            await device.Service.WriteAsync(tag.Name, value);
+            await service.WriteAsync(tag.Name, value);
+            var written = DateTime.Now;
             await Host.Audit.LogAsync("Điều khiển", $"[{device.Name}] {tag.DisplayName} ({tag.Address}) = {(value != 0 ? "ON" : "OFF")}");
+            if (!tag.IsToggle && !await WaitPlcResetAsync(service, tag.Name, written))
+            {
+                await service.WriteAsync(tag.Name, 0);
+                await Host.Audit.LogAsync("Điều khiển", $"[{device.Name}] {tag.DisplayName} ({tag.Address}) = OFF (PLC không reset trong {PulseAckTimeout.TotalSeconds:0} s, SCADA hủy lệnh)");
+                MessageBox.Show($"PLC không xử lý lệnh '{tag.DisplayName}' trong {PulseAckTimeout.TotalSeconds:0} giây.\nSCADA đã hủy lệnh ({tag.Address} = 0).",
+                    "PLC không phản hồi lệnh", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
         catch (Exception ex)
         {
             MessageBox.Show($"Không ghi được '{tag.DisplayName}':\n{ex.Message}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
+    }
+
+    /// <summary>Chờ PLC reset bit nút nhấn nhả về 0 (đọc lại theo chu kỳ dải Ghi Bit).</summary>
+    private static async Task<bool> WaitPlcResetAsync(Scada.Core.Devices.DeviceService service, string tagName, DateTime written)
+    {
+        var until = written + PulseAckTimeout;
+        while (DateTime.Now < until)
+        {
+            await Task.Delay(100);
+            // Chỉ tin lần đọc SAU khi ghi (lần đọc trước đó có thể còn giá trị 0 cũ)
+            if (service.Find(tagName) is { IsGood: true } t && t.Timestamp > written && t.Value == 0) return true;
+        }
+        return false;
     }
 
     /// <summary>Ghi giá trị Word (có xác nhận, kiểm tra quyền và Min/Max).</summary>
