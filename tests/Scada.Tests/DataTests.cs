@@ -64,6 +64,20 @@ public sealed class DataTests : IDisposable
     }
 
     [Fact]
+    public void Backup_Prune_KeepsNewest()
+    {
+        var dir = Path.Combine(_dir, "backup");
+        Directory.CreateDirectory(dir);
+        for (int i = 0; i < 55; i++) File.WriteAllText(Path.Combine(dir, $"plcs_202612{(i / 24) + 1:00}_{i % 24:00}0000.json"), "{}");
+        File.WriteAllText(Path.Combine(dir, "khac.txt"), "");
+        Assert.Equal(5, BackupFiles.Prune(dir, "plcs_*.json", 50));
+        Assert.Equal(50, Directory.GetFiles(dir, "plcs_*.json").Length);
+        Assert.False(File.Exists(Path.Combine(dir, "plcs_20261201_000000.json")));   // bản cũ nhất bị xóa
+        Assert.True(File.Exists(Path.Combine(dir, "plcs_20261203_060000.json")));    // bản mới nhất còn
+        Assert.True(File.Exists(Path.Combine(dir, "khac.txt")));
+    }
+
+    [Fact]
     public async Task Sqlite_CloseOpenAlarms_OnRestart()
     {
         var store = new SqliteHistoryStore(Path.Combine(_dir, "open.db"));

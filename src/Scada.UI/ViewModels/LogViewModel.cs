@@ -15,7 +15,7 @@ public sealed class LogViewModel : ObservableObject
     public LogViewModel(AppHost host)
     {
         _host = host;
-        OpenLogFolderCommand = new RelayCommand(() => DataViewModel.OpenFolder(_host.LogDir));
+        OpenLogFolderCommand = new RelayCommand(() => Folders.Open(_host.LogDir));
         ClearCommand = new RelayCommand(() => Lines.Clear());
     }
 

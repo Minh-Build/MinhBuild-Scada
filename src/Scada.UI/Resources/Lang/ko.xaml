@@ -5,7 +5,6 @@
     <sys:String x:Key="Nav.Overview">전체 현황</sys:String>
     <sys:String x:Key="Nav.Detail">스테이션 상세</sys:String>
     <sys:String x:Key="Nav.Alarm">알람</sys:String>
-    <sys:String x:Key="Nav.Data">데이터 / 엑셀</sys:String>
     <sys:String x:Key="Nav.Settings">설정</sys:String>
     <sys:String x:Key="Nav.Accounts">계정 및 이력</sys:String>
     <sys:String x:Key="Nav.Log">로그</sys:String>

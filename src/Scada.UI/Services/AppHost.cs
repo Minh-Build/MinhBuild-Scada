@@ -18,7 +18,6 @@ namespace Scada.UI.Services;
 /// </summary>
 public sealed class AppHost
 {
-    private HistoryRecorder? _recorder;
     private PcMonitor? _pcMonitor;
     private readonly SemaphoreSlim _applyGate = new(1, 1);
 
@@ -118,15 +117,13 @@ public sealed class AppHost
         var alarms = new AlarmService(devices, store, loggerFactory.CreateLogger<AlarmService>());
 
         var host = new AppHost(options, configs, logSink, loggerFactory, devices, alarms, store, users);
-        host._recorder = new HistoryRecorder(() => host.Devices.Devices, store, options.TagLogIntervalSec,
-            loggerFactory.CreateLogger<HistoryRecorder>());
         return host;
     }
 
     public void Start()
     {
         Devices.Start();
-        _recorder?.Start();
+        // Không lưu lịch sử giá trị tag (v0.9: không cần báo cáo tag / truy vết) → history.db chỉ chứa alarm + nhật ký.
         _ = Audit.LogAsync("Khởi động", $"{DeviceConfigs.Count} trạm ({DeviceConfigs.Count(d => d.Enabled)} đang dùng)");
 
         // PC-04: còn cờ "đang chạy" từ lần trước = lần trước không thoát đúng cách.
@@ -193,6 +190,9 @@ public sealed class AppHost
         }
     }
 
+    /// <summary>Số bản sao lưu cấu hình giữ lại trong config\backup.</summary>
+    public const int KeepBackups = 50;
+
     /// <summary>Sao lưu plcs.json trước khi ghi đè. Lỗi sao lưu không chặn việc lưu, chỉ báo alarm PC-08.</summary>
     private void BackupDevices()
     {
@@ -201,6 +201,7 @@ public sealed class AppHost
             Directory.CreateDirectory(BackupDir);
             if (File.Exists(DevicesPath))
                 File.Copy(DevicesPath, Path.Combine(BackupDir, $"plcs_{DateTime.Now:yyyyMMdd_HHmmss}.json"), overwrite: true);
+            BackupFiles.Prune(BackupDir, "plcs_*.json", KeepBackups);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -213,7 +214,6 @@ public sealed class AppHost
     {
         _pcMonitor?.Dispose();
         await Audit.LogAsync("Thoát phần mềm", "").ConfigureAwait(false);
-        if (_recorder is not null) await _recorder.DisposeAsync().ConfigureAwait(false);
         await Devices.StopAsync().ConfigureAwait(false);
         await Devices.DisposeAsync().ConfigureAwait(false);
         // Alarm đang xảy ra lúc tắt: ghi thời gian kết thúc = lúc tắt SCADA.

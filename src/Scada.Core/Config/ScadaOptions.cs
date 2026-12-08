@@ -7,7 +7,7 @@ public sealed class ScadaOptions
 {
     public string MachineName { get; set; } = "DÂY CHUYỀN A";
 
-    /// <summary>Chu kỳ lưu giá trị tag (có LogHistory = true) vào cơ sở dữ liệu (giây).</summary>
+    /// <summary>Không dùng từ v0.9 (SCADA không lưu lịch sử giá trị tag). Giữ để đọc file cũ.</summary>
     public int TagLogIntervalSec { get; set; } = 10;
 
     public string DataFolder { get; set; } = "data";

@@ -5,7 +5,6 @@
     <sys:String x:Key="Nav.Overview">Tổng quan</sys:String>
     <sys:String x:Key="Nav.Detail">Chi tiết trạm</sys:String>
     <sys:String x:Key="Nav.Alarm">Alarm</sys:String>
-    <sys:String x:Key="Nav.Data">Dữ liệu / Excel</sys:String>
     <sys:String x:Key="Nav.Settings">Cài đặt</sys:String>
     <sys:String x:Key="Nav.Accounts">Tài khoản &amp; Nhật ký</sys:String>
     <sys:String x:Key="Nav.Log">Log</sys:String>

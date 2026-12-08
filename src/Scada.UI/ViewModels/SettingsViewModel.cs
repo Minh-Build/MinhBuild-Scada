@@ -1,7 +1,9 @@
+using System.IO;
 using System.Collections.ObjectModel;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
 using Scada.Core.Config;
 using Scada.Core.Devices;
 using Scada.Core.Plc;
@@ -110,7 +112,10 @@ public sealed class SettingsViewModel : ObservableObject
         TestCommand = new AsyncRelayCommand(() => SelectedStation?.TestAsync() ?? Task.CompletedTask, () => SelectedStation is not null);
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanEdit && !HasErrors);
         RevertCommand = new RelayCommand(Reload);
-        OpenConfigFolderCommand = new RelayCommand(() => DataViewModel.OpenFolder(AppHost.ConfigDir));
+        OpenConfigFolderCommand = new RelayCommand(() => Folders.Open(AppHost.ConfigDir));
+        OpenDataFolderCommand = new RelayCommand(() => Folders.Open(_main.Host.DataDir));
+        ExportTagsCommand = new RelayCommand(ExportTags, () => Selected is not null);
+        ImportTagsCommand = new RelayCommand(ImportTags, () => Selected is not null && CanEdit);
         Reload();
     }
 
@@ -136,6 +141,12 @@ public sealed class SettingsViewModel : ObservableObject
     public AsyncRelayCommand SaveCommand { get; }
     public RelayCommand RevertCommand { get; }
     public RelayCommand OpenConfigFolderCommand { get; }
+    public RelayCommand OpenDataFolderCommand { get; }
+    public RelayCommand ExportTagsCommand { get; }
+    public RelayCommand ImportTagsCommand { get; }
+
+    /// <summary>"32 tag" — số tag của trạm đang sửa.</summary>
+    public string TagCountText => Selected is null ? "" : $"{Selected.Tags.Count} tag";
 
     public bool CanEdit => _main.Can(Permissions.EditAddress);
     public bool IsReadOnly => !CanEdit;
@@ -148,6 +159,9 @@ public sealed class SettingsViewModel : ObservableObject
         set
         {
             if (!SetProperty(ref _selected, value)) return;
+            OnPropertyChanged(nameof(TagCountText));
+            ExportTagsCommand.NotifyCanExecuteChanged();
+            ImportTagsCommand.NotifyCanExecuteChanged();
             var st = Stations.FirstOrDefault(x => x.Config == value);
             if (_selectedStation != st) { _selectedStation = st; OnPropertyChanged(nameof(SelectedStation)); OnPropertyChanged(nameof(HasSelection)); }
             RebuildRows();
@@ -246,6 +260,7 @@ public sealed class SettingsViewModel : ObservableObject
         CopyDeviceCommand.NotifyCanExecuteChanged();
         RemoveDeviceCommand.NotifyCanExecuteChanged();
         SaveCommand.NotifyCanExecuteChanged();
+        ImportTagsCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Gọi khi người dùng sửa bất kỳ ô nào: kiểm tra lỗi và cập nhật xem trước.</summary>
@@ -409,6 +424,53 @@ public sealed class SettingsViewModel : ObservableObject
         OnChanged();
     }
 
+    // ---------------- Danh sách tag (Excel) ----------------
+
+    private void ExportTags()
+    {
+        if (Selected is not { } cfg || !_main.Demand(Permissions.ExportExcel, "xuất Excel")) return;
+        var dlg = new SaveFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", FileName = $"Tag_{cfg.Id}_{DateTime.Now:yyyyMMdd}.xlsx" };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            ExcelService.ExportDevice(dlg.FileName, cfg);
+            _ = _main.Host.Audit.LogAsync("Xuất danh sách tag", $"[{cfg.Name}] {cfg.Tags.Count} tag → {Path.GetFileName(dlg.FileName)}");
+        }
+        catch (IOException ex)
+        {
+            MessageBox.Show(ex.Message, "Không xuất được", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>Nhập tag từ Excel vào trạm đang sửa. Chưa chạy: chờ bấm Lưu và áp dụng (rời trang = hủy).</summary>
+    private void ImportTags()
+    {
+        if (Selected is not { } cfg || !_main.Demand(Permissions.EditTags, "nhập danh sách tag")) return;
+        var dlg = new OpenFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", Title = $"Chọn file tag cho {cfg.Name}" };
+        if (dlg.ShowDialog() != true) return;
+
+        DeviceImportResult result;
+        try { result = ExcelService.ImportDevice(dlg.FileName); }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException)
+        {
+            MessageBox.Show(ex.Message, "Không đọc được file", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var test = cfg.Clone();
+        test.Tags = result.Tags;
+        var errors = result.Errors.Concat(DeviceValidator.Validate(test)).ToList();
+        if (errors.Count > 0)
+        {
+            var shown = string.Join("\n", errors.Take(20)) + (errors.Count > 20 ? $"\n... và {errors.Count - 20} lỗi khác" : "");
+            MessageBox.Show($"File có {errors.Count} lỗi, chưa nhập:\n\n{shown}", "Lỗi danh sách tag",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        cfg.Tags = result.Tags;
+        OnPropertyChanged(nameof(TagCountText));
+        OnChanged();
+    }
+
     // ---------------- Lưu ----------------
 
     private async Task SaveAsync()
@@ -420,7 +482,6 @@ public sealed class SettingsViewModel : ObservableObject
         var errors = DeviceValidator.ValidateAll(list);
         if (string.IsNullOrWhiteSpace(Options.MachineName)) errors.Add("Tên máy không được trống");
         if (Options.AutoLogoutMinutes is < 0 or > 240) errors.Add("Tự đăng xuất: 0 đến 240 phút");
-        if (Options.TagLogIntervalSec is < 1 or > 86400) errors.Add("Chu kỳ lưu dữ liệu: 1 đến 86400 giây");
         Errors = string.Join("\n", errors);
         if (errors.Count > 0)
         {
@@ -498,7 +559,10 @@ public sealed class SettingsViewModel : ObservableObject
             if (o.HeartbeatOffset != n.HeartbeatOffset) changes.Add($"{p} Heartbeat: +{o.HeartbeatOffset} → +{n.HeartbeatOffset}");
             if (o.PlcHeartbeatOffset != n.PlcHeartbeatOffset) changes.Add($"{p} Heartbeat PLC: +{o.PlcHeartbeatOffset} → +{n.PlcHeartbeatOffset}");
 
-            if (o.Tags.Count != n.Tags.Count) changes.Add($"{p} Số tag: {o.Tags.Count} → {n.Tags.Count}");
+            if (System.Text.Json.JsonSerializer.Serialize(o.Tags) != System.Text.Json.JsonSerializer.Serialize(n.Tags))
+                changes.Add(o.Tags.Count == n.Tags.Count
+                    ? $"{p} Danh sách tag: sửa ({n.Tags.Count} tag)"
+                    : $"{p} Danh sách tag: {o.Tags.Count} → {n.Tags.Count} tag");
         }
         return changes;
     }
@@ -508,7 +572,6 @@ public sealed class SettingsViewModel : ObservableObject
         var c = new List<string>();
         if (o.MachineName != n.MachineName) c.Add($"Tên máy: {o.MachineName} → {n.MachineName}");
         if (o.AutoLogoutMinutes != n.AutoLogoutMinutes) c.Add($"Tự đăng xuất: {o.AutoLogoutMinutes} → {n.AutoLogoutMinutes} phút");
-        if (o.TagLogIntervalSec != n.TagLogIntervalSec) c.Add($"Chu kỳ lưu dữ liệu: {o.TagLogIntervalSec} → {n.TagLogIntervalSec} s (áp dụng khi khởi động lại)");
         string[] on = [o.Level1Name, o.Level2Name, o.Level3Name, o.Level4Name], nn = [n.Level1Name, n.Level2Name, n.Level3Name, n.Level4Name];
         for (int i = 0; i < 4; i++)
             if ((on[i] ?? "").Trim() != (nn[i] ?? "").Trim()) c.Add($"Tên Cấp {i + 1}: \"{on[i]}\" → \"{nn[i]}\"");

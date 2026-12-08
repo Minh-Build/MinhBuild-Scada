@@ -1,5 +1,16 @@
 # Nhật ký thay đổi
 
+## 0.9.0 - 2026-12-08
+**Bỏ trang Dữ liệu / Excel (theo bản duyệt).**
+- Xuất lịch sử alarm: dùng Alarm › Lịch sử › Xuất Excel.
+- Xuất / nhập danh sách tag: Cài đặt › Truyền thông › form trạm › mục "Danh sách tag" (số tag, Xem trước địa chỉ tag, Xuất tag Excel,
+  Nhập tag Excel… cần Cấp 2). Nhập xong vào thay đổi chưa lưu ("Danh sách tag: 28 → 30 tag"), bấm Lưu và áp dụng mới chạy.
+  File Excel tag giữ định dạng cũ.
+- Mở thư mục dữ liệu: Cài đặt › Chung.
+- Ngừng lưu lịch sử giá trị tag (không cần báo cáo tag / truy vết): history.db chỉ còn alarm + nhật ký thao tác.
+  Bỏ ô "Chu kỳ lưu dữ liệu" ở Cài đặt › Chung.
+- Bản sao lưu cấu hình (config\backup): chỉ giữ 50 bản mới nhất.
+
 ## 0.8.1 - 2026-12-08
 - Trang Log: bỏ dòng "[Nhật ký] …" (đã có ở Tài khoản & Nhật ký; file log vẫn giữ) và dòng "… xác nhận N alarm";
   cột thời gian có ngày (dd/MM HH:mm:ss.fff).

@@ -382,7 +382,16 @@
                                                 </StackPanel>
                                             </Border>
                                         </UniformGrid>
-                                        <Button Content="Xem trước địa chỉ tag…" Click="OnPreviewTags" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="30"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                            <TextBlock Text="Danh sách tag" FontWeight="SemiBold" VerticalAlignment="Center" Width="110"/>
+                                            <TextBlock Text="{Binding DataContext.TagCountText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                       Style="{StaticResource Lbl}" VerticalAlignment="Center" Width="70"/>
+                                            <Button Content="Xem trước địa chỉ tag…" Click="OnPreviewTags" MinHeight="30" Margin="0,0,8,0"/>
+                                            <Button Content="Xuất tag Excel" MinHeight="30" Margin="0,0,8,0"
+                                                    Command="{Binding DataContext.ExportTagsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                            <Button Content="Nhập tag Excel…" MinHeight="30"
+                                                    Command="{Binding DataContext.ImportTagsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                        </StackPanel>
                                     </StackPanel>
 
                                     <!-- Kiểm tra kết nối -->
@@ -484,9 +493,6 @@
                                           SelectedValuePath="Value" SelectedValue="{Binding Options.DefaultLevel}"/>
                                 <TextBlock Grid.Row="2" Grid.Column="2" Text="Áp dụng khi khởi động lại" Style="{StaticResource Hint}"/>
 
-                                <TextBlock Grid.Row="3" Text="Chu kỳ lưu dữ liệu (giây)" Style="{StaticResource FieldLabel}"/>
-                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Options.TagLogIntervalSec}"/>
-                                <TextBlock Grid.Row="3" Grid.Column="2" Text="Áp dụng khi khởi động lại" Style="{StaticResource Hint}"/>
 
                                 <TextBlock Grid.Row="4" Text="Tag 'máy đang chạy' (Tổng quan)" Style="{StaticResource FieldLabel}"/>
                                 <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Options.Dashboard.RunningTag}"/>
@@ -509,7 +515,10 @@
                             <StackPanel>
                                 <TextBlock Text="File cấu hình (thư mục config cạnh file exe)" FontWeight="SemiBold" Margin="0,0,0,6"/>
                                 <TextBlock Style="{StaticResource Caption}" Text="appsettings.json – cài đặt chung · plcs.json – PLC, dải, tag, alarm, hướng dẫn xử lý · users.json – tài khoản · backup\ – bản sao lưu mỗi lần lưu"/>
-                                <Button Content="Mở thư mục cấu hình" Command="{Binding OpenConfigFolderCommand}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Content="Mở thư mục cấu hình" Command="{Binding OpenConfigFolderCommand}" Margin="0,0,8,0"/>
+                                    <Button Content="Mở thư mục dữ liệu" Command="{Binding OpenDataFolderCommand}"/>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>

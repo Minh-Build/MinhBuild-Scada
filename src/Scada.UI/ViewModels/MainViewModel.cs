@@ -31,7 +31,6 @@ public sealed class MainViewModel : ObservableObject
         Overview = new OverviewViewModel(this);
         Dashboard = new DashboardViewModel(this);
         Alarms = new AlarmsViewModel(this);
-        Data = new DataViewModel(this);
         Settings = new SettingsViewModel(this);
         Accounts = new AccountsViewModel(this);
         LogPage = new LogViewModel(host);
@@ -60,7 +59,6 @@ public sealed class MainViewModel : ObservableObject
     public OverviewViewModel Overview { get; }
     public DashboardViewModel Dashboard { get; }
     public AlarmsViewModel Alarms { get; }
-    public DataViewModel Data { get; }
     public SettingsViewModel Settings { get; }
     public AccountsViewModel Accounts { get; }
     public LogViewModel LogPage { get; }
@@ -222,7 +220,6 @@ public sealed class MainViewModel : ObservableObject
         {
             "Dashboard" => Dashboard,
             "Alarms" => Alarms,
-            "Data" => Data,
             "Settings" => Settings,
             "Accounts" => Accounts,
             "Log" => LogPage,
@@ -289,7 +286,6 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanViewAccounts));
         Settings.OnSessionChanged();
         Accounts.OnSessionChanged();
-        Data.OnSessionChanged();
         Alarms.Catalog.OnSessionChanged();
         if (CurrentPage is AccountsViewModel && !CanViewAccounts) Navigate("Overview");
     }
