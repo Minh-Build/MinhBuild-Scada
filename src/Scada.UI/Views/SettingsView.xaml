@@ -504,10 +504,11 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Text="File cấu hình (thư mục config cạnh file exe)" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                                <TextBlock Style="{StaticResource Caption}" Text="appsettings.json – cài đặt chung · plcs.json – PLC, dải, tag, alarm, hướng dẫn xử lý · users.json – tài khoản · backup\ – bản sao lưu mỗi lần lưu"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="appsettings.json – cài đặt chung · plcs.json – PLC, dải, tag, alarm, hướng dẫn xử lý · users.json – tài khoản · backup\ – 50 bản sao lưu gần nhất"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                     <Button Content="Mở thư mục cấu hình" Command="{Binding OpenConfigFolderCommand}" Margin="0,0,8,0"/>
-                                    <Button Content="Mở thư mục dữ liệu" Command="{Binding OpenDataFolderCommand}"/>
+                                    <Button Content="Mở thư mục dữ liệu" Command="{Binding OpenDataFolderCommand}" Margin="0,0,8,0"/>
+                                    <Button Content="Mở thư mục log" Command="{Binding OpenLogFolderCommand}"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>

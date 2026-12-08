@@ -114,6 +114,7 @@ public sealed class SettingsViewModel : ObservableObject
         RevertCommand = new RelayCommand(Reload);
         OpenConfigFolderCommand = new RelayCommand(() => Folders.Open(AppHost.ConfigDir));
         OpenDataFolderCommand = new RelayCommand(() => Folders.Open(_main.Host.DataDir));
+        OpenLogFolderCommand = new RelayCommand(() => Folders.Open(_main.Host.LogDir), () => _main.Can(Permissions.ViewAudit));
         Reload();
     }
 
@@ -140,6 +141,9 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand RevertCommand { get; }
     public RelayCommand OpenConfigFolderCommand { get; }
     public RelayCommand OpenDataFolderCommand { get; }
+
+    /// <summary>Log kỹ thuật (thư mục logs) — Cấp 2 trở lên.</summary>
+    public RelayCommand OpenLogFolderCommand { get; }
 
     /// <summary>"32 tag" — số tag của trạm đang sửa.</summary>
     public string TagCountText => Selected is null ? "" : $"{Selected.Tags.Count} tag";
@@ -254,6 +258,7 @@ public sealed class SettingsViewModel : ObservableObject
         CopyDeviceCommand.NotifyCanExecuteChanged();
         RemoveDeviceCommand.NotifyCanExecuteChanged();
         SaveCommand.NotifyCanExecuteChanged();
+        OpenLogFolderCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Gọi khi người dùng sửa bất kỳ ô nào: kiểm tra lỗi và cập nhật xem trước.</summary>

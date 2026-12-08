@@ -20,6 +20,7 @@ internal sealed class DemoMachine
     private double _totalSec;
     private double _runSec;
     private int _cycles;
+    private readonly Dictionary<string, bool> _prevButtons = [];
     private double _pressureDipLeft;
     private double _servoFaultLeft;
     private double _materialLowLeft;
@@ -80,25 +81,23 @@ internal sealed class DemoMachine
         if (_beatElapsed >= 1.0)
         {
             _beatElapsed -= 1.0;
-            SetWord("PlcHeartbeat", unchecked((short)(GetWord("PlcHeartbeat") + 1)));
+            SetWord("PlcHeartbeat", (short)(GetWord("PlcHeartbeat") == 0 ? 1 : 0));   // đảo 0 ↔ 1
         }
 
-        // Nút nhấn: PLC xử lý rồi tự reset
+        // Nút nhấn: bắt sườn lên (như LDP), không ghi vào khu PC — SCADA tự tắt bit
         bool heavy = GetAlarm(0) || GetAlarm(2) || GetAlarm(3);
         SetBit("AutoMode", GetBit("AutoSelect"));
-        if (GetBit("BtnStart")) { if (GetBit("AutoMode") && !heavy) SetBit("Running", true); SetBit("BtnStart", false); }
-        if (GetBit("BtnStop")) { SetBit("Running", false); SetBit("BtnStop", false); }
-        if (GetBit("BtnReset"))
+        if (Rising("BtnStart") && GetBit("AutoMode") && !heavy) SetBit("Running", true);
+        if (Rising("BtnStop")) SetBit("Running", false);
+        if (Rising("BtnReset"))
         {
             for (int no = 0; no < 16; no++) SetAlarm(no, false);
             _servoFaultLeft = 0;
-            SetBit("BtnReset", false);
         }
-        if (GetBit("BtnResetCount"))
+        if (Rising("BtnResetCount"))
         {
             SetInt32("CountIn", 0); SetInt32("CountOut", 0);
             _cycles = 0; _totalSec = 0; _runSec = 0;
-            SetBit("BtnResetCount", false);
         }
         if (heavy || !GetBit("AutoMode")) SetBit("Running", false);
         bool running = GetBit("Running");
@@ -184,5 +183,14 @@ internal sealed class DemoMachine
         if (!PlcAddress.TryParse(_cfg.Alarm.Start, out var start) || no >= _cfg.Alarm.Length) return;
         if (start.IsBitDevice) _plc.SetBit(start.Offset(no).ToString(), on);
         else _plc.SetWordBit(start.Offset(no / 16).ToString(), no % 16, on);
+    }
+
+    /// <summary>Sườn lên của bit nút nhấn (giống lệnh LDP).</summary>
+    private bool Rising(string tag)
+    {
+        bool now = GetBit(tag);
+        bool before = _prevButtons.GetValueOrDefault(tag);
+        _prevButtons[tag] = now;
+        return now && !before;
     }
 }

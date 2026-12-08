@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 0.9.4 - 2026-12-08
+- Bỏ trang Log khỏi menu. File log vẫn ghi trong thư mục logs; Cài đặt › Chung có nút "Mở thư mục log" (Cấp 2 trở lên).
+- Quy ước khu dữ liệu: khu PC (Ghi Bit / Ghi Word) chỉ SCADA ghi, PLC không SET / RST / MOV vào khu PC.
+  Nút nhấn nhả: SCADA ghi 1, giữ 0,5 s rồi tự ghi 0 (PLC dùng sườn lên LDP). Bỏ cơ chế "chờ PLC reset 2 s" của 0.9.3.
+  docs/PLC_Interface.md: thêm mục quy ước, chương trình mẫu đổi LD → LDP và bỏ rung RST B100…B104. PLC mô phỏng nội bộ làm theo.
+- Sửa lỗi: bấm một nút ở Chi tiết trạm làm cả cụm nút mờ đi trong lúc gửi lệnh.
+
 ## 0.9.3 - 2026-12-08
 - Heartbeat PC → PLC chỉ đảo 0 ↔ 1 mỗi giây (trước tăng dần +1, tràn sau 32767). PLC chỉ cần thấy thay đổi.
   docs/PLC_Interface.md: đề xuất PLC → PC cũng đảo 0 ↔ 1 (LD SM412 / OUT W0.0); INCP cũ vẫn chạy được.

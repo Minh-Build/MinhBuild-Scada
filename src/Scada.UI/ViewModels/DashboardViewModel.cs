@@ -36,7 +36,9 @@ public sealed class DashboardViewModel : ObservableObject
     {
         _main = main;
         Interface = new InterfaceViewModel(main);
-        PressCommand = new AsyncRelayCommand<TagItemViewModel>(t => t is null || Device is null ? Task.CompletedTask : _main.PressAsync(Device, t));
+        // Cho phép bấm nút khác trong lúc một nút đang gửi xung: không làm mờ cả cụm nút
+        PressCommand = new AsyncRelayCommand<TagItemViewModel>(t => t is null || Device is null ? Task.CompletedTask : _main.PressAsync(Device, t),
+            AsyncRelayCommandOptions.AllowConcurrentExecutions);
         ClearPathCommand = new RelayCommand(() => { _trail.Clear(); TrailPoints = []; });
         Job = new CutJobViewModel(() => AreaHeight, SetSimHead);
     }

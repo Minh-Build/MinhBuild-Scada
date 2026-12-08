@@ -33,7 +33,6 @@ public sealed class MainViewModel : ObservableObject
         Alarms = new AlarmsViewModel(this);
         Settings = new SettingsViewModel(this);
         Accounts = new AccountsViewModel(this);
-        LogPage = new LogViewModel(host);
         _currentPage = Overview;
 
         NavigateCommand = new RelayCommand<string>(Navigate);
@@ -61,7 +60,6 @@ public sealed class MainViewModel : ObservableObject
     public AlarmsViewModel Alarms { get; }
     public SettingsViewModel Settings { get; }
     public AccountsViewModel Accounts { get; }
-    public LogViewModel LogPage { get; }
 
     public RelayCommand<string> NavigateCommand { get; }
     public RelayCommand AckAllCommand { get; }
@@ -145,13 +143,13 @@ public sealed class MainViewModel : ObservableObject
 
     // ----- Thao tác PLC dùng chung cho các trang -----
 
-    /// <summary>Thời gian chờ PLC tự reset bit nút nhấn nhả trước khi SCADA hủy lệnh.</summary>
-    public static readonly TimeSpan PulseAckTimeout = TimeSpan.FromSeconds(2);
+    /// <summary>Độ dài xung nút nhấn nhả: SCADA bật bit, giữ chừng này rồi tự tắt (PLC bắt sườn lên).</summary>
+    public static readonly TimeSpan PulseWidth = TimeSpan.FromMilliseconds(500);
 
     /// <summary>
-    /// Bấm nút trong dải Ghi Bit: Nhấn nhả → ghi 1, PLC xử lý xong tự reset về 0; Bật/tắt → đảo trạng thái.
-    /// Không gửi lệnh khi trạm mất kết nối hoặc PLC dừng. Nút nhấn nhả: PLC không reset trong 2 s thì SCADA
-    /// tự ghi 0 (hủy lệnh) — tránh lệnh "treo" rồi máy tự chạy khi PLC RUN lại.
+    /// Bấm nút trong dải Ghi Bit. Quy ước: khu PC chỉ SCADA ghi, PLC không reset.
+    /// Nhấn nhả → SCADA ghi 1, giữ 0,5 s, ghi 0 (PLC dùng LDP). Bật/tắt → SCADA đảo và giữ trạng thái.
+    /// Không gửi lệnh khi trạm mất kết nối hoặc PLC dừng.
     /// </summary>
     public async Task PressAsync(DeviceItemViewModel device, TagItemViewModel tag)
     {
@@ -164,37 +162,24 @@ public sealed class MainViewModel : ObservableObject
                 "Không gửi được lệnh", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        double value = tag.IsToggle ? (tag.IsOn ? 0 : 1) : 1;
         try
         {
-            await service.WriteAsync(tag.Name, value);
-            var written = DateTime.Now;
-            await Host.Audit.LogAsync("Điều khiển", $"[{device.Name}] {tag.DisplayName} ({tag.Address}) = {(value != 0 ? "ON" : "OFF")}");
-            if (!tag.IsToggle && !await WaitPlcResetAsync(service, tag.Name, written))
+            if (tag.IsToggle)
             {
-                await service.WriteAsync(tag.Name, 0);
-                await Host.Audit.LogAsync("Điều khiển", $"[{device.Name}] {tag.DisplayName} ({tag.Address}) = OFF (PLC không reset trong {PulseAckTimeout.TotalSeconds:0} s, SCADA hủy lệnh)");
-                MessageBox.Show($"PLC không xử lý lệnh '{tag.DisplayName}' trong {PulseAckTimeout.TotalSeconds:0} giây.\nSCADA đã hủy lệnh ({tag.Address} = 0).",
-                    "PLC không phản hồi lệnh", MessageBoxButton.OK, MessageBoxImage.Warning);
+                double value = tag.IsOn ? 0 : 1;
+                await service.WriteAsync(tag.Name, value);
+                await Host.Audit.LogAsync("Điều khiển", $"[{device.Name}] {tag.DisplayName} ({tag.Address}) = {(value != 0 ? "ON" : "OFF")}");
+                return;
             }
+            await service.WriteAsync(tag.Name, 1);
+            await Host.Audit.LogAsync("Điều khiển", $"[{device.Name}] {tag.DisplayName} ({tag.Address}) = xung");
+            try { await Task.Delay(PulseWidth); }
+            finally { await service.WriteAsync(tag.Name, 0); }   // luôn tắt lại, kể cả khi có lỗi giữa chừng
         }
         catch (Exception ex)
         {
             MessageBox.Show($"Không ghi được '{tag.DisplayName}':\n{ex.Message}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
-    }
-
-    /// <summary>Chờ PLC reset bit nút nhấn nhả về 0 (đọc lại theo chu kỳ dải Ghi Bit).</summary>
-    private static async Task<bool> WaitPlcResetAsync(Scada.Core.Devices.DeviceService service, string tagName, DateTime written)
-    {
-        var until = written + PulseAckTimeout;
-        while (DateTime.Now < until)
-        {
-            await Task.Delay(100);
-            // Chỉ tin lần đọc SAU khi ghi (lần đọc trước đó có thể còn giá trị 0 cũ)
-            if (service.Find(tagName) is { IsGood: true } t && t.Timestamp > written && t.Value == 0) return true;
-        }
-        return false;
     }
 
     /// <summary>Ghi giá trị Word (có xác nhận, kiểm tra quyền và Min/Max).</summary>
@@ -257,7 +242,6 @@ public sealed class MainViewModel : ObservableObject
             "Alarms" => Alarms,
             "Settings" => Settings,
             "Accounts" => Accounts,
-            "Log" => LogPage,
             _ => Overview,
         };
         _pageKey = CurrentPage == Overview ? "Overview" : key;
@@ -357,7 +341,6 @@ public sealed class MainViewModel : ObservableObject
 
         Overview.Refresh();
         Dashboard.Refresh(CurrentPage == Dashboard);
-        if (CurrentPage is LogViewModel) LogPage.Refresh();
         if (CurrentPage is SettingsViewModel) Settings.RefreshStatus();
     }
 

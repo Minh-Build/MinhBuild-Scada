@@ -27,10 +27,17 @@ SCADA khai báo bản đồ này trong `Scada.Core/Devices/StationTemplate.cs`.
 | B5 | ClampClosed | Xylanh kẹp đóng |
 | B6 | DoorClosed | Cửa an toàn đóng |
 
+### Quy ước khu dữ liệu (bắt buộc)
+- **Khu PC** (Ghi Bit B100…, Ghi Word W100…): **chỉ SCADA ghi**. Chương trình PLC chỉ đọc, **không SET / RST / MOV vào khu PC**.
+- **Khu PLC** (Đọc Bit B0…, Đọc Word W0…, Alarm W200…): chỉ PLC ghi. SCADA chỉ đọc.
+- Nút nhấn nhả: SCADA ghi 1, giữ 0,5 s rồi tự ghi 0 → PLC dùng **sườn lên (LDP)**.
+- Nút bật/tắt (B103 Chọn Auto): SCADA giữ trạng thái → PLC đọc mức (LD).
+- Heartbeat: mỗi bên đảo 0 ↔ 1 trong khu của mình (PC: W100, PLC: W0); bên kia chỉ xét có thay đổi.
+
 ### Ghi Bit (PC → PLC) — dải B100, 64 bit
 | Địa chỉ | Tag | Kiểu nút | Ý nghĩa |
 |---|---|---|---|
-| B100 | BtnStart | Nhấn nhả (PLC tự reset) | START |
+| B100 | BtnStart | Nhấn nhả (SCADA xung 0,5 s, PLC dùng LDP) | START |
 | B101 | BtnStop | Nhấn nhả | STOP |
 | B102 | BtnReset | Nhấn nhả | Reset lỗi (xóa alarm W200) |
 | B103 | AutoSelect | Bật/tắt (PC giữ) | Chọn Auto |
@@ -103,14 +110,14 @@ OUT   M0
 LD    SM400
 WAND  W200 H000D D20
 
-; 5. START (chỉ khi Auto và không Heavy alarm)
-LD    B100
+; 5. START (chỉ khi Auto và không Heavy alarm) — bắt sườn lên, không reset B100
+LDP   B100
 AND   B1
 ANI   M0
 SET   B0
 
 ; 6. STOP / Heavy alarm / rời Auto → dừng
-LD    B101
+LDP   B101
 RST   B0
 LD    M0
 RST   B0
@@ -118,7 +125,7 @@ LDI   B1
 RST   B0
 
 ; 7. Reset lỗi
-LD    B102
+LDP   B102
 MOV   K0 W200
 
 ; 8. Chu kỳ máy (mô phỏng 12.3 s; máy thật thay bằng tín hiệu xong chu kỳ)
@@ -157,11 +164,11 @@ LD    SM400
 MOV   D14 W8
 
 ; 11. Xóa bộ đếm
-LD    B104
+LDP   B104
 DMOV  K0 W2
-LD    B104
+LDP   B104
 DMOV  K0 W4
-LD    B104
+LDP   B104
 DMOV  K0 D0          ; xóa D0, D1
 
 ; 12. Giám sát heartbeat PC (W100) → alarm W200.F sau 5 s đứng yên
@@ -171,16 +178,6 @@ LD<>  W100 D30
 MOV   W100 D30
 LD    T1
 OUT   W200.F
-
-; 13. Nút nhấn nhả: PLC tự reset sau khi xử lý
-LD    SM400
-RST   B100
-LD    SM400
-RST   B101
-LD    SM400
-RST   B102
-LD    SM400
-RST   B104
 ```
 
 Ghi chú:

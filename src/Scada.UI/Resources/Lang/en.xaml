@@ -7,7 +7,6 @@
     <sys:String x:Key="Nav.Alarm">Alarms</sys:String>
     <sys:String x:Key="Nav.Settings">Settings</sys:String>
     <sys:String x:Key="Nav.Accounts">Accounts &amp; Audit</sys:String>
-    <sys:String x:Key="Nav.Log">Log</sys:String>
     <sys:String x:Key="Top.Language">Language</sys:String>
     <sys:String x:Key="Top.Login">Log in</sys:String>
     <sys:String x:Key="Top.Logout">Log out</sys:String>

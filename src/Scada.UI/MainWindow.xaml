@@ -20,7 +20,6 @@
         <DataTemplate DataType="{x:Type vm:AlarmsViewModel}"><views:AlarmsView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AccountsViewModel}"><views:AccountsView/></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:LogViewModel}"><views:LogView/></DataTemplate>
     </Window.Resources>
 
     <Grid>
@@ -107,8 +106,6 @@
                     <RadioButton Style="{StaticResource NavButton}" Content="{DynamicResource Nav.Accounts}"
                                  IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Accounts}"
                                  Visibility="{Binding CanViewAccounts, Converter={StaticResource BoolToVis}}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="{DynamicResource Nav.Log}"
-                                 IsChecked="{Binding PageKey, Converter={StaticResource PageKey}, ConverterParameter=Log}"/>
                 </StackPanel>
             </DockPanel>
         </Border>

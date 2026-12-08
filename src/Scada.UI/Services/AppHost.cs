@@ -21,12 +21,11 @@ public sealed class AppHost
     private PcMonitor? _pcMonitor;
     private readonly SemaphoreSlim _applyGate = new(1, 1);
 
-    private AppHost(ScadaOptions options, List<DeviceConfig> deviceConfigs, InMemoryLogSink logSink, ILoggerFactory loggerFactory,
+    private AppHost(ScadaOptions options, List<DeviceConfig> deviceConfigs, ILoggerFactory loggerFactory,
         DeviceManager devices, AlarmService alarmService, SqliteHistoryStore store, UserService users)
     {
         Options = options;
         DeviceConfigs = deviceConfigs;
-        LogSink = logSink;
         LoggerFactory = loggerFactory;
         Devices = devices;
         AlarmService = alarmService;
@@ -54,7 +53,6 @@ public sealed class AppHost
 
     /// <summary>Cấu hình PLC đang chạy (không sửa trực tiếp; sửa bản sao rồi ApplyDevicesAsync).</summary>
     public List<DeviceConfig> DeviceConfigs { get; private set; }
-    public InMemoryLogSink LogSink { get; }
     public ILoggerFactory LoggerFactory { get; }
     public DeviceManager Devices { get; private set; }
     public AlarmService AlarmService { get; }
@@ -74,7 +72,6 @@ public sealed class AppHost
         options.ApplyLevelNames();
 
         // 2. Log
-        var logSink = new InMemoryLogSink();
         var logDir = Resolve(options.LogFolder);
         Directory.CreateDirectory(logDir);
         Log.Logger = new LoggerConfiguration()
@@ -83,7 +80,6 @@ public sealed class AppHost
                 rollingInterval: RollingInterval.Day,
                 retainedFileCountLimit: Math.Max(1, options.LogRetentionDays),
                 outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
-            .WriteTo.Sink(logSink, Serilog.Events.LogEventLevel.Information)
             .CreateLogger();
         var loggerFactory = new SerilogLoggerFactory(Log.Logger, dispose: false);
         Log.Information("===== Khởi động MinhBuild SCADA v{Version} =====", typeof(AppHost).Assembly.GetName().Version);
@@ -116,7 +112,7 @@ public sealed class AppHost
         var devices = new DeviceManager(configs, PlcFactory.Create, loggerFactory);
         var alarms = new AlarmService(devices, store, loggerFactory.CreateLogger<AlarmService>());
 
-        var host = new AppHost(options, configs, logSink, loggerFactory, devices, alarms, store, users);
+        var host = new AppHost(options, configs, loggerFactory, devices, alarms, store, users);
         return host;
     }
 

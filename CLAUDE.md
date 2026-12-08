@@ -132,7 +132,8 @@ tools/             build.bat, run.bat, publish.bat, git_commit.bat
 - Heartbeat PC → PLC: PC đảo word heartbeat 0 ↔ 1 (dải Ghi Word +0) mỗi giây. PLC thấy đứng yên > 5 s thì bật alarm bit 15.
 - Heartbeat PLC → PC: PLC đảo W0 0 ↔ 1 (LD SM412 / OUT W0.0). SCADA chỉ xét "có thay đổi", INCP cũ vẫn chạy được. SCADA thấy đứng yên > 3 s = MẤT KẾT NỐI (kể cả PLC STOP mà mạng vẫn thông),
   sinh alarm "Mất kết nối PLC" (Heavy); alarm chỉ tắt khi đã kết nối lại liên tục 10 s.
-- Nút nhấn: PC ghi 1 vào bit, PLC xử lý xong tự reset về 0. PLC không reset trong 2 s → SCADA ghi 0 (hủy lệnh), báo người dùng.
+- Khu PC (Ghi Bit/Word) chỉ SCADA ghi; PLC không SET/RST/MOV vào khu PC. Khu PLC chỉ PLC ghi.
+- Nút nhấn nhả: SCADA ghi 1, giữ 0,5 s, ghi 0; PLC bắt sườn lên (LDP). Nút bật/tắt: SCADA giữ mức.
   Trạm mất kết nối / PLC dừng → SCADA không gửi lệnh.
 - Alarm: bit = 1 là đang lỗi, nằm trong dải Alarm.
 - Trigger vision (sắp tới): PLC bật Trigger → PC bật Busy → chụp/xử lý → ghi OK/NG + dữ liệu → bật Done → PLC tắt Trigger → PC tắt Done.
