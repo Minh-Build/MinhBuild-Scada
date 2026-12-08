@@ -22,6 +22,13 @@ public partial class SettingsView : UserControl
         if (e.EditAction == DataGridEditAction.Commit) ScheduleOnChanged();
     }
 
+    /// <summary>Sửa ô ở tab Chung: cập nhật thanh "thay đổi chưa lưu" (chờ giá trị ghi xong).</summary>
+    private void OnOptionEdited(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel vm)
+            Dispatcher.BeginInvoke(new Action(vm.OnOptionsEdited), DispatcherPriority.ContextIdle);
+    }
+
     /// <summary>Tick ô "Bật" không qua chế độ sửa ô: kiểm tra lại khi chuyển ô.</summary>
     private void OnCurrentCellChanged(object? sender, EventArgs e)
     {

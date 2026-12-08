@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+## 0.9.1 - 2026-12-08
+- Cài đặt › Chung: bỏ 3 ô không có tác dụng — "Tag 'máy đang chạy' (Tổng quan)", "Tag đếm OK", "Tag đếm NG"
+  (thẻ trạm dùng tag riêng của từng trạm).
+- Cài đặt › Chung: sửa ô nào thì thanh dưới hiện ngay "N thay đổi chưa lưu: …" (trước luôn ghi "Không có thay đổi").
+
 ## 0.9.0 - 2026-12-08
 **Bỏ trang Dữ liệu / Excel (theo bản duyệt).**
 - Xuất lịch sử alarm: dùng Alarm › Lịch sử › Xuất Excel.

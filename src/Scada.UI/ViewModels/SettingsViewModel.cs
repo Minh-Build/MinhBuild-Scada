@@ -274,12 +274,21 @@ public sealed class SettingsViewModel : ObservableObject
         UpdateSummary();
     }
 
+    /// <summary>Sửa cài đặt chung (tab Chung): chỉ đánh dấu có thay đổi khi khác cài đặt đang chạy.</summary>
+    public void OnOptionsEdited()
+    {
+        if (DescribeOptionChanges(_main.Host.Options, Options).Count > 0) Dirty = true;
+        UpdateSummary();
+    }
+
     /// <summary>Lỗi của trạm đang chọn và dòng tóm tắt thay đổi ở thanh dưới.</summary>
     private void UpdateSummary()
     {
         UpdateStationErrors();
         int errCount = Errors.Length == 0 ? 0 : Errors.Split('\n').Length;
-        var changes = Dirty ? DescribeChanges(_main.Host.DeviceConfigs, Devices.ToList()) : [];
+        var changes = Dirty
+            ? DescribeChanges(_main.Host.DeviceConfigs, Devices.ToList()).Concat(DescribeOptionChanges(_main.Host.Options, Options)).ToList()
+            : [];
         var parts = new List<string>();
         if (errCount > 0) parts.Add($"● {errCount} lỗi cần sửa trước khi lưu");
         if (changes.Count > 0) parts.Add($"● {changes.Count} thay đổi chưa lưu: " + string.Join(" · ", changes.Take(4)) + (changes.Count > 4 ? " …" : ""));

@@ -469,7 +469,8 @@
             <TabItem Header="Chung">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel MaxWidth="1000" HorizontalAlignment="Left">
-                        <Border Style="{StaticResource Card}" IsEnabled="{Binding CanEdit}">
+                        <Border Style="{StaticResource Card}" IsEnabled="{Binding CanEdit}"
+                                TextBoxBase.TextChanged="OnOptionEdited" Selector.SelectionChanged="OnOptionEdited">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="240"/>
@@ -482,10 +483,10 @@
                                     <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
                                 </Grid.RowDefinitions>
                                 <TextBlock Grid.Row="0" Text="Tên máy / dây chuyền" Style="{StaticResource FieldLabel}"/>
-                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Options.MachineName}"/>
+                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Options.MachineName, UpdateSourceTrigger=PropertyChanged}"/>
 
                                 <TextBlock Grid.Row="1" Text="Tự đăng xuất sau (phút)" Style="{StaticResource FieldLabel}"/>
-                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Options.AutoLogoutMinutes}"/>
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Options.AutoLogoutMinutes, UpdateSourceTrigger=PropertyChanged}"/>
                                 <TextBlock Grid.Row="1" Grid.Column="2" Text="0 = không tự đăng xuất" Style="{StaticResource Hint}"/>
 
                                 <TextBlock Grid.Row="2" Text="Cấp khi chưa đăng nhập" Style="{StaticResource FieldLabel}"/>
@@ -494,21 +495,14 @@
                                 <TextBlock Grid.Row="2" Grid.Column="2" Text="Áp dụng khi khởi động lại" Style="{StaticResource Hint}"/>
 
 
-                                <TextBlock Grid.Row="4" Text="Tag 'máy đang chạy' (Tổng quan)" Style="{StaticResource FieldLabel}"/>
-                                <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Options.Dashboard.RunningTag}"/>
-                                <TextBlock Grid.Row="5" Text="Tag đếm OK" Style="{StaticResource FieldLabel}"/>
-                                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Options.Dashboard.CountOkTag}"/>
-                                <TextBlock Grid.Row="6" Text="Tag đếm NG" Style="{StaticResource FieldLabel}"/>
-                                <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Options.Dashboard.CountNgTag}"/>
-
                                 <TextBlock Grid.Row="7" Text="Tên Cấp 1" Style="{StaticResource FieldLabel}"/>
-                                <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Options.Level1Name}"/>
+                                <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Options.Level1Name, UpdateSourceTrigger=PropertyChanged}"/>
                                 <TextBlock Grid.Row="8" Text="Tên Cấp 2" Style="{StaticResource FieldLabel}"/>
-                                <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding Options.Level2Name}"/>
+                                <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding Options.Level2Name, UpdateSourceTrigger=PropertyChanged}"/>
                                 <TextBlock Grid.Row="9" Text="Tên Cấp 3" Style="{StaticResource FieldLabel}"/>
-                                <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding Options.Level3Name}"/>
+                                <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding Options.Level3Name, UpdateSourceTrigger=PropertyChanged}"/>
                                 <TextBlock Grid.Row="10" Text="Tên Cấp 4" Style="{StaticResource FieldLabel}"/>
-                                <TextBox Grid.Row="10" Grid.Column="1" Text="{Binding Options.Level4Name}"/>
+                                <TextBox Grid.Row="10" Grid.Column="1" Text="{Binding Options.Level4Name, UpdateSourceTrigger=PropertyChanged}"/>
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource Card}">
