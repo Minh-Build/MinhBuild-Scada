@@ -123,6 +123,9 @@ public sealed class DashboardViewModel : ObservableObject
         var cfgNow = svc.Config;
         IpText = cfgNow.IsSimulator ? Services.Loc.T("Det.Sim") : $"{cfgNow.IpAddress}:{cfgNow.Port}";
         IsAlive = svc.IsAlive;
+        foreach (var t in d.Controls)
+            t.CanPress = IsAlive && _main.Can((Scada.Core.Security.UserLevel)Math.Max(
+                (int)Scada.Core.Security.Permissions.Control, (int)t.Definition.WriteLevel));
         Pulse = IsAlive && (!svc.UsesPlcHeartbeat || (DateTime.Now - svc.LastBeatTime).TotalMilliseconds < 450);
         Model = d.Find(svc.Config.Card.ModelTag) is { } m && (m.IsGood || m.Timestamp != default) ? m.Text : "—";
 

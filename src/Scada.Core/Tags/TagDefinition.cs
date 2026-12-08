@@ -23,8 +23,18 @@ public enum AlarmSeverity
 /// <summary>Kiểu nút cho tag trong dải Ghi Bit.</summary>
 public enum ButtonMode
 {
-    Pulse,   // Nhấn nhả: PC ghi 1, PLC tự reset về 0
-    Toggle,  // Bật/tắt: PC giữ trạng thái
+    Pulse,   // Nhấn nhả: SCADA ghi 1, giữ 0,5 s rồi ghi 0 (PLC bắt sườn lên)
+    Toggle,  // Bật/tắt: SCADA giữ trạng thái
+}
+
+/// <summary>Màu nút theo quy ước: Start xanh lá, Stop đỏ, Reset viền vàng, Normal xám. Auto = suy theo tên tag.</summary>
+public enum ButtonRole
+{
+    Auto,
+    Start,
+    Stop,
+    Reset,
+    Normal,
 }
 
 /// <summary>
@@ -64,6 +74,9 @@ public sealed class TagDefinition
 
     /// <summary>Kiểu nút (chỉ dải Ghi Bit).</summary>
     public ButtonMode ButtonMode { get; set; } = ButtonMode.Pulse;
+
+    /// <summary>Màu nút trên Chi tiết trạm. Auto: BtnStart → Start, BtnStop → Stop, BtnReset → Reset, còn lại Normal.</summary>
+    public ButtonRole ButtonRole { get; set; } = ButtonRole.Auto;
 
     /// <summary>Số ký tự tối đa (chỉ kiểu String), ví dụ mã model 20 ký tự = 10 word.</summary>
     public int Chars { get; set; } = 16;

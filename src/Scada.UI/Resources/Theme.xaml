@@ -103,6 +103,16 @@
         <Setter Property="Background" Value="{StaticResource ErrorBrush}"/>
         <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}"/>
     </Style>
+    <!-- Quy ước màu (v0.9.5): Đỏ = dừng / lỗi nặng · Vàng = cảnh báo · Xanh lá = chạy / ON · Xanh dương = thao tác / chọn ·
+         Xám = không hoạt động / OFF / nút phụ · Mờ = không được bấm. Màu luôn kèm chữ hoặc ký hiệu. -->
+    <SolidColorBrush x:Key="WarnTextBrush" Color="#FBBF24"/>
+    <SolidColorBrush x:Key="ErrorTextBrush" Color="#F87171"/>
+    <!-- Xóa (trang Cài đặt, Tài khoản): viền đỏ -->
+    <Style x:Key="DangerOutlineButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource ErrorTextBrush}"/>
+    </Style>
 
     <!-- ===== Menu trái ===== -->
     <Style x:Key="NavButton" TargetType="RadioButton">

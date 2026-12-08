@@ -119,8 +119,11 @@
                 <Style TargetType="Border">
                     <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding HasActiveAlarm}" Value="True">
+                        <DataTrigger Binding="{Binding AlarmLevel}" Value="Heavy">
                             <Setter Property="Background" Value="{StaticResource ErrorRowBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding AlarmLevel}" Value="Light">
+                            <Setter Property="Background" Value="{StaticResource WarnRowBrush}"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -131,7 +134,35 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Ellipse Style="{StaticResource Lamp}" Fill="{Binding HasActiveAlarm, Converter={StaticResource AlarmLampBrush}}"/>
+                <!-- Đèn: đỏ = Heavy, vàng = Light, xanh lá = không có alarm; nhấp nháy khi còn alarm chưa xác nhận -->
+                <Ellipse>
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse" BasedOn="{StaticResource Lamp}">
+                            <Setter Property="Fill" Value="{StaticResource OkBrush}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding AlarmLevel}" Value="Heavy">
+                                    <Setter Property="Fill" Value="{StaticResource ErrorBrush}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding AlarmLevel}" Value="Light">
+                                    <Setter Property="Fill" Value="{StaticResource WarnBrush}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding HasUnackedAlarm}" Value="True">
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard x:Name="BlinkLamp">
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.15"
+                                                                 Duration="0:0:0.5" AutoReverse="True" RepeatBehavior="Forever"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                    <DataTrigger.ExitActions>
+                                        <StopStoryboard BeginStoryboardName="BlinkLamp"/>
+                                    </DataTrigger.ExitActions>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
                 <TextBlock Grid.Column="1" Text="{Binding LatestAlarmText}" Margin="12,0" VerticalAlignment="Center"
                            FontSize="15" TextTrimming="CharacterEllipsis"/>
                 <Button Grid.Column="2" Content="{DynamicResource Bar.Ack}" Command="{Binding AckAllCommand}" MinHeight="34" Padding="14,4"/>

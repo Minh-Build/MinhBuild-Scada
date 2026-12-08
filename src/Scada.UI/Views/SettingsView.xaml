@@ -128,7 +128,7 @@
                             <UniformGrid DockPanel.Dock="Bottom" Columns="3" Margin="8">
                                 <Button Content="+ Thêm trạm" Padding="4,0" FontSize="13" Command="{Binding AddDeviceCommand}" Margin="2" MinHeight="34"/>
                                 <Button Content="Sao chép" Padding="4,0" FontSize="13" Command="{Binding CopyDeviceCommand}" Margin="2" MinHeight="34"/>
-                                <Button Content="Xóa" Padding="4,0" FontSize="13" Command="{Binding RemoveDeviceCommand}" Margin="2" MinHeight="34" Foreground="#F87171"/>
+                                <Button Content="Xóa" Padding="4,0" FontSize="13" Command="{Binding RemoveDeviceCommand}" Margin="2" MinHeight="34" Style="{StaticResource DangerOutlineButton}"/>
                             </UniformGrid>
                             <Border DockPanel.Dock="Bottom" Height="1" Background="{StaticResource LineBrush}"/>
                             <ListBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" Margin="6"

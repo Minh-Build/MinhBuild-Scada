@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 0.9.5 - 2026-12-08
+**Quy ước màu sắc toàn chương trình (theo bản duyệt).**
+- Nút vận hành Chi tiết trạm: START xanh lá · STOP đỏ · Reset lỗi viền vàng · nút bật/tắt ON xanh lá "●" / OFF xám "○" · nút phụ xám.
+  Trạm mất kết nối, PLC dừng hoặc thiếu quyền: nút mờ, không bấm được. Tag có thêm ButtonRole (mặc định suy theo tên).
+- Thanh alarm dưới: nền và đèn theo mức cao nhất (đỏ Heavy, vàng Light, xanh lá không có alarm); đèn nhấp nháy khi còn alarm chưa xác nhận.
+- Nút Xóa (trạm, tài khoản): viền đỏ.
+
 ## 0.9.4 - 2026-12-08
 - Bỏ trang Log khỏi menu. File log vẫn ghi trong thư mục logs; Cài đặt › Chung có nút "Mở thư mục log" (Cấp 2 trở lên).
 - Quy ước khu dữ liệu: khu PC (Ghi Bit / Ghi Word) chỉ SCADA ghi, PLC không SET / RST / MOV vào khu PC.

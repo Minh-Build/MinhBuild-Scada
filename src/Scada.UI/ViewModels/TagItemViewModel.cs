@@ -31,6 +31,24 @@ public sealed class TagItemViewModel : ObservableObject
     public bool IsBool => Definition.DataType == TagDataType.Bool;
     public bool IsToggle => Definition.ButtonMode == ButtonMode.Toggle;
     public string ButtonModeText => IsToggle ? "Bật/tắt" : "Nhấn nhả";
+
+    /// <summary>Màu nút theo quy ước (Start / Stop / Reset / Normal). Nút bật/tắt dùng màu ON / OFF.</summary>
+    public ButtonRole Role => Definition.ButtonRole != ButtonRole.Auto ? Definition.ButtonRole
+        : Name.ToUpperInvariant() switch
+        {
+            "BTNSTART" => ButtonRole.Start,
+            "BTNSTOP" => ButtonRole.Stop,
+            "BTNRESET" => ButtonRole.Reset,
+            _ => ButtonRole.Normal,
+        };
+
+    /// <summary>Chữ trên nút; nút bật/tắt thêm ● (ON) / ○ (OFF) để không chỉ dựa vào màu.</summary>
+    public string ButtonText => IsToggle ? $"{DisplayName} {(IsOn ? "●" : "○")}" : DisplayName;
+
+    private bool _canPress = true;
+
+    /// <summary>Được bấm: trạm còn kết nối, PLC chạy và đủ quyền. Sai → nút mờ.</summary>
+    public bool CanPress { get => _canPress; set => SetProperty(ref _canPress, value); }
     public string WriteLevelText => Permissions.LevelName(Definition.WriteLevel);
 
     public string LimitText
@@ -44,7 +62,11 @@ public sealed class TagItemViewModel : ObservableObject
     }
 
     public string DisplayValue { get => _displayValue; private set => SetProperty(ref _displayValue, value); }
-    public bool IsOn { get => _isOn; private set => SetProperty(ref _isOn, value); }
+    public bool IsOn
+    {
+        get => _isOn;
+        private set { if (SetProperty(ref _isOn, value)) OnPropertyChanged(nameof(ButtonText)); }
+    }
     public bool IsGood { get => _isGood; private set => SetProperty(ref _isGood, value); }
     public string TimeText { get => _timeText; private set => SetProperty(ref _timeText, value); }
 

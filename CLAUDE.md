@@ -120,6 +120,13 @@ tools/             build.bat, run.bat, publish.bat, git_commit.bat
 - SYS do AlarmService.Evaluate; PC do UI/Services/PcMonitor (5 s) + AppHost (PC-04 cờ running.flag, PC-08 sao lưu).
 - Hướng dẫn alarm hệ thống: Scada.Data/SystemGuideStore (config/system_guides.json), không nằm trong plcs.json.
 
+## Quy ước màu sắc (từ v0.9.5, bản duyệt)
+- Đỏ = dừng / lỗi nặng (STOP, Heavy, viền nút Xóa) · Vàng = cảnh báo (Light, viền Reset lỗi, thay đổi chưa lưu) ·
+  Xanh lá = chạy / bình thường / ON (START, bật/tắt ON, kết nối tốt) · Xanh dương = thao tác chính / đang chọn ·
+  Xám = không hoạt động / OFF / nút phụ · Mờ 40% = không được bấm (thiếu quyền, trạm mất kết nối, PLC dừng). Không mờ khi đang xử lý.
+- Màu luôn kèm chữ / ký hiệu (●/○). Đỏ/vàng/xanh lá không dùng trang trí. Màu khai báo một chỗ: Resources/Theme.xaml.
+- Nút Chi tiết trạm: TagDefinition.ButtonRole (Auto suy theo tên BtnStart/BtnStop/BtnReset). Thanh alarm: màu theo mức cao nhất, đèn nhấp nháy khi còn alarm chưa xác nhận.
+
 ## Cấp người dùng (từ v0.7.1)
 - Hiển thị Cấp 1..4, số nhỏ = quyền cao: Admin=1, Engineer=2, Operator=3, Viewer=4 (enum giữ nguyên).
 - Không viết "Kỹ thuật / Quản trị / Vận hành" trên giao diện: dùng Permissions.LevelName(level) (có tên tự đặt ở Cài đặt → Chung).

@@ -120,6 +120,15 @@ public sealed class MainViewModel : ObservableObject
         private set { if (SetProperty(ref _activeAlarmCount, value)) OnPropertyChanged(nameof(HasActiveAlarm)); }
     }
     public bool HasActiveAlarm => ActiveAlarmCount > 0;
+
+    private string _alarmLevel = "None";
+    private bool _hasUnackedAlarm;
+
+    /// <summary>Mức alarm cao nhất đang xảy ra: "Heavy" (đỏ), "Light" (vàng), "None" (xanh lá).</summary>
+    public string AlarmLevel { get => _alarmLevel; private set => SetProperty(ref _alarmLevel, value); }
+
+    /// <summary>Còn alarm chưa xác nhận → đèn thanh alarm nhấp nháy.</summary>
+    public bool HasUnackedAlarm { get => _hasUnackedAlarm; private set => SetProperty(ref _hasUnackedAlarm, value); }
     public string LatestAlarmText { get => _latestAlarmText; private set => SetProperty(ref _latestAlarmText, value); }
 
     // ----- Phiên đăng nhập -----
@@ -332,6 +341,9 @@ public sealed class MainViewModel : ObservableObject
             _alarmsDirty = false;
             var current = Host.AlarmService.GetCurrent();
             ActiveAlarmCount = current.Count(a => a.IsActive);
+            AlarmLevel = current.Any(a => a.IsActive && a.Severity == Scada.Core.Tags.AlarmSeverity.Error) ? "Heavy"
+                : current.Any(a => a.IsActive) ? "Light" : "None";
+            HasUnackedAlarm = current.Any(a => !a.IsAcked);
             var latest = current.FirstOrDefault(a => a.IsActive) ?? current.FirstOrDefault();
             LatestAlarmText = latest is null
                 ? "Không có alarm"

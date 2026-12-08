@@ -271,12 +271,30 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:TagItemViewModel}">
+                                <!-- Màu theo quy ước: START xanh lá · STOP đỏ · Reset viền vàng · bật/tắt ON xanh lá / OFF xám · nút phụ xám -->
                                 <Button Height="46" FontSize="14" FontWeight="Bold" Margin="0,8,8,0" ToolTip="{Binding Address}"
+                                        IsEnabled="{Binding CanPress}"
                                         Command="{Binding DataContext.PressCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}">
                                     <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource AccentButton}">
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                             <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Role}" Value="Start">
+                                                    <Setter Property="Background" Value="{StaticResource OkBrush}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource OkBrush}"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Role}" Value="Stop">
+                                                    <Setter Property="Background" Value="{StaticResource ErrorBrush}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Role}" Value="Reset">
+                                                    <Setter Property="Background" Value="Transparent"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource WarnBrush}"/>
+                                                    <Setter Property="BorderThickness" Value="2"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource WarnTextBrush}"/>
+                                                </DataTrigger>
                                                 <MultiDataTrigger>
                                                     <MultiDataTrigger.Conditions>
                                                         <Condition Binding="{Binding IsToggle}" Value="True"/>
@@ -284,19 +302,19 @@
                                                     </MultiDataTrigger.Conditions>
                                                     <Setter Property="Background" Value="{StaticResource OkBrush}"/>
                                                     <Setter Property="BorderBrush" Value="{StaticResource OkBrush}"/>
+                                                    <Setter Property="Foreground" Value="White"/>
                                                 </MultiDataTrigger>
                                                 <MultiDataTrigger>
                                                     <MultiDataTrigger.Conditions>
                                                         <Condition Binding="{Binding IsToggle}" Value="True"/>
                                                         <Condition Binding="{Binding IsOn}" Value="False"/>
                                                     </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Background" Value="{StaticResource Panel2Brush}"/>
-                                                    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource SubTextBrush}"/>
                                                 </MultiDataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Button.Style>
-                                    <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding ButtonText}" TextTrimming="CharacterEllipsis"/>
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
