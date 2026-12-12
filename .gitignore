@@ -14,3 +14,8 @@ _tools/*.txt
 *.db-wal
 
 _tools/*.tgz
+
+# separate Git repositories (pushed to their own GitHub repos)
+Motion_R32MT/
+Servo_RD77MS/
+push_log.txt
